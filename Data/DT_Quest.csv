@@ -1,0 +1,2 @@
+---,QuestId,Title,Description,GiverNPC,ReportNPC,Objectives
+Q_Cave,Q_Cave,The Old Lever,Pull the lever in the northern cave and tell the elder.,Elder,Elder,"((ObjectiveType=VisitLocation,TargetId=""Cave"",RequiredCount=1,bOneShot=True,Description=""Find the northern cave""),(ObjectiveType=Interact,TargetId=""CaveLever"",RequiredCount=1,bOneShot=True,Description=""Pull the lever""))"

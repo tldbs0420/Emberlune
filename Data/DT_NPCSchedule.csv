@@ -1,0 +1,6 @@
+---,NPCId,StartHour,EndHour,LocationTag,ActivityTag
+Elder_Day,Elder,6,20,Market,Idle
+Elder_Night,Elder,20,6,ElderHome,Sleep
+Smith_Work,Smith,6,18,Forge,Work
+Smith_Evening,Smith,18,22,Market,Idle
+Smith_Night,Smith,22,6,SmithHome,Sleep

@@ -77,3 +77,12 @@ DerivedDataCache/*
 
 # Block ThirdParty Files
 Content/ThirdParty/*
+# Claude Code / AI assistant working files (kept local)
+CLAUDE.md
+.claude/
+.mcp.json
+Docs/
+Source/**/README.md
+
+# Pre-World-Partition source map (~400MB, over the GitHub file limit). The game uses TestMap_WP.
+Content/Levels/TestMap.umap

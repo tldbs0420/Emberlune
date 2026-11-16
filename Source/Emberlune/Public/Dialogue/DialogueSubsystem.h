@@ -1,0 +1,147 @@
+// Emberlune - Service layer / MVC Model. Runs a player-NPC dialogue from the Topic/Info DataTables:
+// lists the topics whose conditions pass, picks the matching response and emits its lines in order.
+// The rules live in data and the presentation in the UI; screens, subtitles and the input lock only
+// listen to the delegates below. GameInstance lifetime keeps the "already said" record across maps.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/TimerHandle.h"
+#include "Subsystems/GameInstanceSubsystem.h"
+#include "Data/EmberDataRows.h"
+#include "Save/SaveInterfaces.h"
+#include "DialogueSubsystem.generated.h"
+
+class ANPCCharacter;
+class UDataTable;
+
+/** One selectable topic as shown by the dialogue screen. */
+USTRUCT(BlueprintType)
+struct FDialogueTopicView
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "Dialogue")
+	FName TopicId;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Dialogue")
+	FText PromptText;
+
+	/** The response this topic would give has been heard before (drawn dimmed). */
+	UPROPERTY(BlueprintReadOnly, Category = "Dialogue")
+	bool bAlreadySaid = false;
+};
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnDialogueStarted, ANPCCharacter*, NPC);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnTopicsChanged, const TArray<FDialogueTopicView>&, Topics);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnResponseLine, const FText&, Speaker, const FText&, Line, float, Duration);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnDialogueEnded, ANPCCharacter*, NPC);
+
+UCLASS()
+class UDialogueSubsystem : public UGameInstanceSubsystem, public ISaveParticipant
+{
+	GENERATED_BODY()
+
+public:
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+	virtual void Deinitialize() override;
+
+	/** Starts talking to NPC. An NPC-to-NPC conversation it was part of is wound up first. */
+	UFUNCTION(BlueprintCallable, Category = "Ember|Dialogue")
+	bool StartDialogue(ANPCCharacter* NPC, AActor* Interactor = nullptr);
+
+	/** Plays the response of a topic from the current list. Ignored while a response is being spoken. */
+	UFUNCTION(BlueprintCallable, Category = "Ember|Dialogue")
+	void SelectTopic(FName TopicId);
+
+	/** Skips to the next line of the current response. Lines also advance on their own. */
+	UFUNCTION(BlueprintCallable, Category = "Ember|Dialogue")
+	void AdvanceLine();
+
+	/** Ends the dialogue (Goodbye / back / target left) and restores the NPC. Safe to call at any time. */
+	UFUNCTION(BlueprintCallable, Category = "Ember|Dialogue")
+	void EndDialogue();
+
+	UFUNCTION(BlueprintPure, Category = "Ember|Dialogue")
+	bool IsDialogueActive() const { return ActiveNPC.IsValid(); }
+
+	UFUNCTION(BlueprintPure, Category = "Ember|Dialogue")
+	ANPCCharacter* GetActiveNPC() const { return ActiveNPC.Get(); }
+
+	/** Topic list as last broadcast; lets a screen that opens late catch up. */
+	UFUNCTION(BlueprintPure, Category = "Ember|Dialogue")
+	TArray<FDialogueTopicView> GetCurrentTopics() const { return CurrentTopics; }
+
+	/** True when the NPC has at least one topic the player could pick now. */
+	bool HasAnyTopic(const ANPCCharacter* NPC) const;
+
+	bool HasSaid(FName InfoId) const { return SaidInfoIds.Contains(InfoId); }
+
+	/** Forgets everything (new game). */
+	void ResetAll();
+
+	UPROPERTY(BlueprintAssignable, Category = "Ember|Dialogue")
+	FOnDialogueStarted OnDialogueStarted;
+
+	UPROPERTY(BlueprintAssignable, Category = "Ember|Dialogue")
+	FOnTopicsChanged OnTopicsChanged;
+
+	UPROPERTY(BlueprintAssignable, Category = "Ember|Dialogue")
+	FOnResponseLine OnResponseLine;
+
+	UPROPERTY(BlueprintAssignable, Category = "Ember|Dialogue")
+	FOnDialogueEnded OnDialogueEnded;
+
+	//~ ISaveParticipant
+	virtual void WriteTo(UEmberSaveGame& Out) override;
+	virtual void ReadFrom(const UEmberSaveGame& In) override;
+
+private:
+	/** Best response for a topic right now: conditions pass, not an exhausted say-once row, highest priority. */
+	bool PickInfo(FName TopicId, FDialogueInfoRow& OutInfo) const;
+
+	bool FindTopic(FName TopicId, FDialogueTopicRow& OutTopic) const;
+
+	/** Topics of an NPC that currently have a response. Choices replaces the root list when not empty. */
+	TArray<FDialogueTopicView> BuildTopicViews(FName NPCId, const TArray<FName>& Choices) const;
+
+	void RefreshTopics();
+	void FinishResponse();
+	void CheckRange();
+
+	UFUNCTION()
+	void HandleQuestUpdated(FName QuestId);
+
+	UPROPERTY()
+	TObjectPtr<UDataTable> TopicTable;
+
+	UPROPERTY()
+	TObjectPtr<UDataTable> InfoTable;
+
+	TWeakObjectPtr<ANPCCharacter> ActiveNPC;
+	TWeakObjectPtr<AActor> ActiveInteractor;
+
+	/** Ids of responses the player has already heard. Saved. */
+	UPROPERTY()
+	TSet<FName> SaidInfoIds;
+
+	TArray<FDialogueTopicView> CurrentTopics;
+
+	/** Sub-choices offered by the last response; empty = root topic list. */
+	TArray<FName> ChoiceTopicIds;
+
+	/** Response being spoken. */
+	FDialogueInfoRow CurrentInfo;
+	FName CurrentTopicId;
+	int32 LineIndex = INDEX_NONE;
+	bool bIsSpeaking = false;
+
+	FTimerHandle LineTimer;
+	FTimerHandle RangeTimer;
+
+	/** The dialogue ends when the player moves farther away than this. */
+	float MaxDialogueDistance = 500.f;
+
+	float MinLineSeconds = 1.5f;
+	float SecondsPerCharacter = 0.06f;
+};

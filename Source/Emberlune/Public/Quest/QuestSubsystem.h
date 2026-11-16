@@ -1,0 +1,102 @@
+// Emberlune - Service layer / MVC Model. Manages accepting, progressing and completing quests.
+// Reacts to game events (knowledge source of the world-state blackboard) and tells the UI/dialogue what changed.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Subsystems/GameInstanceSubsystem.h"
+#include "Core/EmberTypes.h"
+#include "Core/GameEventSubsystem.h"
+#include "Data/EmberDataRows.h"
+#include "Save/SaveInterfaces.h"
+#include "QuestSubsystem.generated.h"
+
+class UDataTable;
+class UQuestInstance;
+
+/** One objective as shown by the quest log. */
+USTRUCT(BlueprintType)
+struct FQuestObjectiveView
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "Quest")
+	FText Description;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Quest")
+	int32 CurrentCount = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Quest")
+	int32 RequiredCount = 1;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Quest")
+	bool bCompleted = false;
+};
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnQuestUpdated, FName, QuestId);
+
+UCLASS()
+class UQuestSubsystem : public UGameInstanceSubsystem, public ISaveParticipant
+{
+	GENERATED_BODY()
+
+public:
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+
+	/** Adds the quest to the active list. False when unknown, already active or already completed. */
+	UFUNCTION(BlueprintCallable, Category = "Ember|Quest")
+	bool AcceptQuest(FName QuestId);
+
+	/** Completes the quest when all objectives are done. Repeating a completed report changes nothing. */
+	UFUNCTION(BlueprintCallable, Category = "Ember|Quest")
+	EQuestResult TryComplete(FName QuestId);
+
+	UFUNCTION(BlueprintPure, Category = "Ember|Quest")
+	bool IsQuestActive(FName QuestId) const;
+
+	UFUNCTION(BlueprintPure, Category = "Ember|Quest")
+	bool IsQuestCompleted(FName QuestId) const;
+
+	UFUNCTION(BlueprintPure, Category = "Ember|Quest")
+	bool AreObjectivesDone(FName QuestId) const;
+
+	UFUNCTION(BlueprintPure, Category = "Ember|Quest")
+	TArray<FName> GetActiveQuestIds() const;
+
+	UFUNCTION(BlueprintPure, Category = "Ember|Quest")
+	TArray<FName> GetCompletedQuestIds() const;
+
+	/** Content definition of a quest (title, description, ...). */
+	UFUNCTION(BlueprintPure, Category = "Ember|Quest")
+	bool GetQuestRow(FName QuestId, FQuestRow& OutRow) const;
+
+	/** Current progress of an active quest's objectives. */
+	UFUNCTION(BlueprintPure, Category = "Ember|Quest")
+	TArray<FQuestObjectiveView> GetObjectiveViews(FName QuestId) const;
+
+	/** Forgets everything (new game). */
+	void ResetAll();
+
+	UPROPERTY(BlueprintAssignable, Category = "Ember|Quest")
+	FOnQuestUpdated OnQuestUpdated;
+
+	//~ ISaveParticipant
+	virtual void WriteTo(UEmberSaveGame& Out) override;
+	virtual void ReadFrom(const UEmberSaveGame& In) override;
+
+private:
+	UFUNCTION()
+	void HandleGameEvent(const FGameEvent& Event);
+
+	UQuestInstance* CreateInstance(FName QuestId, const FQuestRow& Row);
+
+	/** DT_Quest */
+	UPROPERTY()
+	TObjectPtr<UDataTable> QuestTable;
+
+	UPROPERTY()
+	TMap<FName, TObjectPtr<UQuestInstance>> ActiveQuests;
+
+	UPROPERTY()
+	TSet<FName> CompletedQuestIds;
+};

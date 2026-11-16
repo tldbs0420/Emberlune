@@ -1,0 +1,12 @@
+---,InfoId,TopicId,Conditions,Lines,Priority,bSayOnce,bGoodbye,EventTag,EventTargetId
+I_Elder_Greet,I_Elder_Greet,T_Elder_Greet,,"(""Welcome to Emberlune, traveler."",""The nights are long here."")",0,False,False,,
+I_Elder_Quest_Offer,I_Elder_Quest_Offer,T_Elder_Quest,"(""QuestNotStarted:Q_Cave"")","(""The old lever in the northern cave has to be pulled."",""Would you do that for us?"")",0,False,False,,
+I_Elder_Quest_Active,I_Elder_Quest_Active,T_Elder_Quest,"(""QuestActive:Q_Cave"")","(""The cave is north of the village. Look for the lever inside."")",0,False,False,,
+I_Elder_Quest_Done,I_Elder_Quest_Done,T_Elder_Quest,"(""QuestCompleted:Q_Cave"")","(""You have done more than enough for us."")",0,False,False,,
+I_Elder_Accept,I_Elder_Accept,T_Elder_Accept,"(""QuestNotStarted:Q_Cave"")","(""Thank you. Be careful in there."")",0,False,False,"(TagName=""Event.Quest.Accept"")",Q_Cave
+I_Elder_Decline,I_Elder_Decline,T_Elder_Decline,"(""QuestNotStarted:Q_Cave"")","(""Come back if you change your mind."")",0,False,False,,
+I_Elder_Report_Done,I_Elder_Report_Done,T_Elder_Report,"(""QuestReady:Q_Cave"")","(""You pulled it! The whole village thanks you."")",10,False,False,"(TagName=""Event.Quest.Report"")",Q_Cave
+I_Elder_Report_NotYet,I_Elder_Report_NotYet,T_Elder_Report,"(""QuestActive:Q_Cave"")","(""The lever has not been pulled yet."")",0,False,False,,
+I_Elder_Bye,I_Elder_Bye,T_Elder_Bye,,"(""Farewell."")",0,False,True,,
+I_Smith_Greet,I_Smith_Greet,T_Smith_Greet,,"(""Mind the sparks."")",0,False,False,,
+I_Smith_Bye,I_Smith_Bye,T_Smith_Bye,,"(""Later."")",0,False,True,,

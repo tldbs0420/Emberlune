@@ -1,0 +1,9 @@
+---,TopicId,NPCId,PromptText,Priority,ChoiceTopicIds,bChoiceOnly
+T_Elder_Greet,T_Elder_Greet,Elder,Hello.,10,,False
+T_Elder_Quest,T_Elder_Quest,Elder,Is there anything I can do?,5,"(""T_Elder_Accept"",""T_Elder_Decline"")",False
+T_Elder_Accept,T_Elder_Accept,Elder,I'll do it.,2,,True
+T_Elder_Decline,T_Elder_Decline,Elder,Not right now.,1,,True
+T_Elder_Report,T_Elder_Report,Elder,About the lever in the cave...,8,,False
+T_Elder_Bye,T_Elder_Bye,Elder,Goodbye.,-10,,False
+T_Smith_Greet,T_Smith_Greet,Smith,Hello.,10,,False
+T_Smith_Bye,T_Smith_Bye,Smith,Goodbye.,-10,,False
