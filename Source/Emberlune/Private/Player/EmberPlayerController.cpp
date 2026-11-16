@@ -375,7 +375,7 @@ void AEmberPlayerController::OnQuestLog(const FInputActionValue& Value)
 	}
 	if (UEmberUIManagerSubsystem* UI = ULocalPlayer::GetSubsystem<UEmberUIManagerSubsystem>(GetLocalPlayer()))
 	{
-		UI->ToggleScreen(EEmberScreen::QuestLog);
+		UI->ToggleScreen(EEmberScreen::QuestLog, QuestLogAction);
 	}
 }
 
@@ -387,7 +387,7 @@ void AEmberPlayerController::OnInventory(const FInputActionValue& Value)
 	}
 	if (UEmberUIManagerSubsystem* UI = ULocalPlayer::GetSubsystem<UEmberUIManagerSubsystem>(GetLocalPlayer()))
 	{
-		UI->ToggleScreen(EEmberScreen::Inventory);
+		UI->ToggleScreen(EEmberScreen::Inventory, InventoryAction);
 	}
 }
 

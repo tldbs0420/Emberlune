@@ -15,8 +15,10 @@ void AEmberMenuPlayerController::BeginPlay()
 		return;
 	}
 
-	// The menu is UI only: cursor on, no game input.
-	FInputModeUIOnly Mode;
+	// Cursor on. Keys must still reach the viewport, because CommonUI reads its UI actions
+	// (Back = Esc via the screens' IMC_UI) there; the menu has no gameplay bindings of its own.
+	FInputModeGameAndUI Mode;
+	Mode.SetHideCursorDuringCapture(false);
 	Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
 	SetInputMode(Mode);
 	bShowMouseCursor = true;

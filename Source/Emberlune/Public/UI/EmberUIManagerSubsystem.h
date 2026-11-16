@@ -8,10 +8,12 @@
 #include "Engine/TimerHandle.h"
 #include "Subsystems/LocalPlayerSubsystem.h"
 #include "Templates/SubclassOf.h"
+#include "Input/UIActionBindingHandle.h"
 #include "Core/EmberTypes.h"
 #include "EmberUIManagerSubsystem.generated.h"
 
 class ANPCCharacter;
+class UInputAction;
 class UCommonActivatableWidget;
 class UEmberPrimaryLayout;
 
@@ -37,8 +39,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Ember|UI")
 	void CloseScreen(EEmberScreen Screen);
 
+	/**
+	 * Opens the screen, or closes it when it is open. ToggleAction (the key that opened it) is also
+	 * registered on the opened screen as a UI action, because CommonUI blocks game input while a
+	 * menu is active: without it the same key could not close the screen again.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "Ember|UI")
-	void ToggleScreen(EEmberScreen Screen);
+	void ToggleScreen(EEmberScreen Screen, const UInputAction* ToggleAction = nullptr);
 
 	UFUNCTION(BlueprintPure, Category = "Ember|UI")
 	bool IsScreenOpen(EEmberScreen Screen) const;
@@ -70,6 +77,9 @@ private:
 	TObjectPtr<UEmberPrimaryLayout> PrimaryLayout;
 
 	TMap<EEmberScreen, TWeakObjectPtr<UCommonActivatableWidget>> ScreenInstances;
+
+	/** "Same key closes it" bindings; widgets are pooled, so old bindings are removed before re-adding. */
+	TMap<EEmberScreen, FUIActionBindingHandle> ToggleBindings;
 
 	bool bUIOpen = false;
 

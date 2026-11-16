@@ -6,6 +6,8 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformTime.h"
+#include "Input/CommonUIInputTypes.h"
+#include "InputAction.h"
 #include "TimerManager.h"
 #include "Widgets/CommonActivatableWidgetContainer.h"
 #include "Core/EmberDataSettings.h"
@@ -148,16 +150,34 @@ void UEmberUIManagerSubsystem::CloseScreen(EEmberScreen Screen)
 	}
 }
 
-void UEmberUIManagerSubsystem::ToggleScreen(EEmberScreen Screen)
+void UEmberUIManagerSubsystem::ToggleScreen(EEmberScreen Screen, const UInputAction* ToggleAction)
 {
 	if (IsScreenOpen(Screen))
 	{
 		CloseScreen(Screen);
+		return;
 	}
-	else
+
+	UCommonActivatableWidget* Widget = OpenScreen(Screen);
+	if (!Widget || !ToggleAction)
 	{
-		OpenScreen(Screen);
+		return;
 	}
+
+	if (FUIActionBindingHandle* Existing = ToggleBindings.Find(Screen))
+	{
+		Existing->Unregister();
+	}
+
+	TWeakObjectPtr<UEmberUIManagerSubsystem> WeakThis(this);
+	ToggleBindings.Add(Screen, Widget->RegisterUIActionBinding(FBindUIActionArgs(ToggleAction, /*bShouldDisplayInActionBar*/ false,
+		FSimpleDelegate::CreateLambda([WeakThis, Screen]()
+		{
+			if (UEmberUIManagerSubsystem* Self = WeakThis.Get())
+			{
+				Self->CloseScreen(Screen);
+			}
+		}))));
 }
 
 bool UEmberUIManagerSubsystem::IsScreenOpen(EEmberScreen Screen) const
