@@ -1,2 +1,2 @@
----,QuestId,Title,Description,GiverNPC,ReportNPC,Objectives
-Q_Cave,Q_Cave,The Old Lever,Pull the lever in the northern cave and tell the elder.,Elder,Elder,"((ObjectiveType=VisitLocation,TargetId=""Cave"",RequiredCount=1,bOneShot=True,Description=""Find the northern cave""),(ObjectiveType=Interact,TargetId=""CaveLever"",RequiredCount=1,bOneShot=True,Description=""Pull the lever""))"
+﻿---,Title,Description,GiverNPC,ReportNPC
+Q_Cave,낡은 레버,북쪽 동굴의 레버를 당기고 촌장에게 알리자.,Elder,Elder

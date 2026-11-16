@@ -88,11 +88,14 @@ private:
 	UFUNCTION()
 	void HandleGameEvent(const FGameEvent& Event);
 
-	UQuestInstance* CreateInstance(FName QuestId, const FQuestRow& Row);
+	/** Reads the Quest / QuestObjective tables, groups objectives by quest and logs broken references. */
+	void LoadContent();
 
-	/** DT_Quest */
-	UPROPERTY()
-	TObjectPtr<UDataTable> QuestTable;
+	UQuestInstance* CreateInstance(FName QuestId);
+
+	/** Content grouped at load time (row name = QuestId). */
+	TMap<FName, FQuestRow> QuestsById;
+	TMap<FName, TArray<FQuestObjectiveDef>> ObjectivesByQuest;
 
 	UPROPERTY()
 	TMap<FName, TObjectPtr<UQuestInstance>> ActiveQuests;

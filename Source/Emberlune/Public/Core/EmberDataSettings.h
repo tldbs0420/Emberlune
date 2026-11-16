@@ -32,9 +32,17 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Data")
 	TSoftObjectPtr<UDataTable> InfoTable;
 
+	/** Row type: FDialogueLineRow (lines of the responses in InfoTable) */
+	UPROPERTY(Config, EditAnywhere, Category = "Data")
+	TSoftObjectPtr<UDataTable> DialogueLineTable;
+
 	/** Row type: FQuestRow */
 	UPROPERTY(Config, EditAnywhere, Category = "Data")
 	TSoftObjectPtr<UDataTable> QuestTable;
+
+	/** Row type: FQuestObjectiveRow (objectives of the quests in QuestTable) */
+	UPROPERTY(Config, EditAnywhere, Category = "Data")
+	TSoftObjectPtr<UDataTable> QuestObjectiveTable;
 
 	/** Row type: FNPCScheduleRow. Used by UNPCScheduleComponent when it has no table of its own. */
 	UPROPERTY(Config, EditAnywhere, Category = "Data")
@@ -43,6 +51,10 @@ public:
 	/** Row type: FAmbientConversationRow */
 	UPROPERTY(Config, EditAnywhere, Category = "Data")
 	TSoftObjectPtr<UDataTable> ConversationTable;
+
+	/** Row type: FAmbientLineRow (lines of the conversations in ConversationTable) */
+	UPROPERTY(Config, EditAnywhere, Category = "Data")
+	TSoftObjectPtr<UDataTable> ConversationLineTable;
 
 	/** Widget Blueprint derived from UEmberPrimaryLayout (holds the three layer stacks). */
 	UPROPERTY(Config, EditAnywhere, Category = "UI")

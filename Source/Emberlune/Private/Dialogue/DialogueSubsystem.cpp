@@ -33,14 +33,117 @@ void UDialogueSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		Quests->OnQuestUpdated.AddDynamic(this, &UDialogueSubsystem::HandleQuestUpdated);
 	}
 
-	const UEmberDataSettings* Settings = UEmberDataSettings::Get();
-	TopicTable = Settings->TopicTable.LoadSynchronous();
-	InfoTable = Settings->InfoTable.LoadSynchronous();
+	LoadContent();
+}
 
-	if (!TopicTable || !InfoTable)
+void UDialogueSubsystem::LoadContent()
+{
+	Topics.Reset();
+	TopicIndexById.Reset();
+	InfosByTopic.Reset();
+
+	const UEmberDataSettings* Settings = UEmberDataSettings::Get();
+	const UDataTable* TopicTable = Settings->TopicTable.LoadSynchronous();
+	const UDataTable* InfoTable = Settings->InfoTable.LoadSynchronous();
+	const UDataTable* LineTable = Settings->DialogueLineTable.LoadSynchronous();
+
+	if (!TopicTable || !InfoTable || !LineTable)
 	{
-		UE_LOG(LogEmberlune, Warning, TEXT("[Dialogue] Topic/Info tables are not set in Project Settings > Game > Emberlune."));
+		UE_LOG(LogEmberlune, Warning, TEXT("[Dialogue] Topic/Info/DialogueLine tables are not set in Project Settings > Game > Emberlune."));
+		return;
 	}
+
+	// Topics (row name = TopicId).
+	TopicTable->ForeachRow<FDialogueTopicRow>(TEXT("DialogueTopic"), [this](const FName& Key, const FDialogueTopicRow& Row)
+	{
+		FDialogueTopicDef& Def = Topics.AddDefaulted_GetRef();
+		Def.TopicId = Key;
+		Def.NPCId = Row.NPCId;
+		Def.PromptText = Row.PromptText;
+		Def.Priority = Row.Priority;
+		Def.ChoiceTopicIds = EmberData::SplitNames(Row.Choices);
+		Def.bChoiceOnly = Row.bChoiceOnly;
+		TopicIndexById.Add(Key, Topics.Num() - 1);
+
+		if (Row.NPCId.IsNone())
+		{
+			UE_LOG(LogEmberlune, Warning, TEXT("[Data] DialogueTopic '%s' has no NPCId."), *Key.ToString());
+		}
+	});
+
+	// Lines, grouped by InfoId and sorted by Order.
+	TMap<FName, TArray<const FDialogueLineRow*>> LinesByInfo;
+	LineTable->ForeachRow<FDialogueLineRow>(TEXT("DialogueLine"), [&LinesByInfo](const FName& Key, const FDialogueLineRow& Row)
+	{
+		LinesByInfo.FindOrAdd(Row.InfoId).Add(&Row);
+	});
+
+	// Responses (row name = InfoId).
+	int32 InfoCount = 0;
+	InfoTable->ForeachRow<FDialogueInfoRow>(TEXT("DialogueInfo"), [&](const FName& Key, const FDialogueInfoRow& Row)
+	{
+		FDialogueInfoDef Def;
+		Def.InfoId = Key;
+		Def.TopicId = Row.TopicId;
+		Def.Conditions = EmberData::SplitList(Row.Conditions);
+		Def.Priority = Row.Priority;
+		Def.bSayOnce = Row.bSayOnce;
+		Def.bGoodbye = Row.bGoodbye;
+		Def.EventTargetId = Row.EventTargetId;
+
+		if (!Row.EventTag.IsNone())
+		{
+			Def.EventTag = FGameplayTag::RequestGameplayTag(Row.EventTag, /*ErrorIfNotFound*/ false);
+			if (!Def.EventTag.IsValid())
+			{
+				UE_LOG(LogEmberlune, Warning, TEXT("[Data] DialogueInfo '%s': unknown EventTag '%s'."), *Key.ToString(), *Row.EventTag.ToString());
+			}
+		}
+
+		if (TArray<const FDialogueLineRow*>* Lines = LinesByInfo.Find(Key))
+		{
+			Lines->StableSort([](const FDialogueLineRow& A, const FDialogueLineRow& B) { return A.Order < B.Order; });
+			for (const FDialogueLineRow* Line : *Lines)
+			{
+				Def.Lines.Add(Line->Text);
+			}
+			LinesByInfo.Remove(Key);
+		}
+		else
+		{
+			UE_LOG(LogEmberlune, Warning, TEXT("[Data] DialogueInfo '%s' has no lines in the DialogueLine table."), *Key.ToString());
+		}
+
+		if (!TopicIndexById.Contains(Row.TopicId))
+		{
+			UE_LOG(LogEmberlune, Warning, TEXT("[Data] DialogueInfo '%s' refers to unknown topic '%s'."), *Key.ToString(), *Row.TopicId.ToString());
+		}
+
+		InfosByTopic.FindOrAdd(Row.TopicId).Add(MoveTemp(Def));
+		++InfoCount;
+	});
+
+	for (const TPair<FName, TArray<const FDialogueLineRow*>>& Orphan : LinesByInfo)
+	{
+		UE_LOG(LogEmberlune, Warning, TEXT("[Data] DialogueLine rows refer to unknown InfoId '%s'."), *Orphan.Key.ToString());
+	}
+
+	for (const FDialogueTopicDef& Topic : Topics)
+	{
+		if (!InfosByTopic.Contains(Topic.TopicId))
+		{
+			UE_LOG(LogEmberlune, Warning, TEXT("[Data] DialogueTopic '%s' has no response in the DialogueInfo table."), *Topic.TopicId.ToString());
+		}
+		for (const FName& Choice : Topic.ChoiceTopicIds)
+		{
+			if (!TopicIndexById.Contains(Choice))
+			{
+				UE_LOG(LogEmberlune, Warning, TEXT("[Data] DialogueTopic '%s' offers unknown choice '%s'."), *Topic.TopicId.ToString(), *Choice.ToString());
+			}
+		}
+	}
+
+	UE_LOG(LogEmberlune, Log, TEXT("[Dialogue] Loaded %d topics and %d responses."), Topics.Num(), InfoCount);
 }
 
 void UDialogueSubsystem::Deinitialize()
@@ -51,9 +154,10 @@ void UDialogueSubsystem::Deinitialize()
 
 // ---------------------------------------------------------------- Data lookup
 
-bool UDialogueSubsystem::PickInfo(FName TopicId, FDialogueInfoRow& OutInfo) const
+bool UDialogueSubsystem::PickInfo(FName TopicId, FDialogueInfoDef& OutInfo) const
 {
-	if (!InfoTable || TopicId.IsNone())
+	const TArray<FDialogueInfoDef>* Infos = InfosByTopic.Find(TopicId);
+	if (!Infos)
 	{
 		return false;
 	}
@@ -64,66 +168,44 @@ bool UDialogueSubsystem::PickInfo(FName TopicId, FDialogueInfoRow& OutInfo) cons
 	bool bBestSaid = true;
 	int32 BestPriority = 0;
 
-	InfoTable->ForeachRow<FDialogueInfoRow>(TEXT("DialogueInfo"), [&](const FName& Key, const FDialogueInfoRow& Row)
+	for (const FDialogueInfoDef& Info : *Infos)
 	{
-		if (Row.TopicId != TopicId)
+		const bool bSaid = SaidInfoIds.Contains(Info.InfoId);
+		if (Info.bSayOnce && bSaid)
 		{
-			return;
+			continue;
 		}
-
-		const FName Id = Row.InfoId.IsNone() ? Key : Row.InfoId;
-		const bool bSaid = SaidInfoIds.Contains(Id);
-		if (Row.bSayOnce && bSaid)
+		if (!FEmberConditions::EvaluateAll(GameInstance, Info.Conditions))
 		{
-			return;
-		}
-		if (!FEmberConditions::EvaluateAll(GameInstance, Row.Conditions))
-		{
-			return;
+			continue;
 		}
 
 		// Highest priority wins; on a tie a response not heard yet is preferred.
 		const bool bBetter = !bFound
-			|| Row.Priority > BestPriority
-			|| (Row.Priority == BestPriority && bBestSaid && !bSaid);
+			|| Info.Priority > BestPriority
+			|| (Info.Priority == BestPriority && bBestSaid && !bSaid);
 		if (bBetter)
 		{
-			OutInfo = Row;
-			OutInfo.InfoId = Id;
-			BestPriority = Row.Priority;
+			OutInfo = Info;
+			BestPriority = Info.Priority;
 			bBestSaid = bSaid;
 			bFound = true;
 		}
-	});
+	}
 
 	return bFound;
 }
 
-bool UDialogueSubsystem::FindTopic(FName TopicId, FDialogueTopicRow& OutTopic) const
+const FDialogueTopicDef* UDialogueSubsystem::FindTopic(FName TopicId) const
 {
-	if (!TopicTable || TopicId.IsNone())
-	{
-		return false;
-	}
-
-	bool bFound = false;
-	TopicTable->ForeachRow<FDialogueTopicRow>(TEXT("DialogueTopic"), [&](const FName& Key, const FDialogueTopicRow& Row)
-	{
-		const FName Id = Row.TopicId.IsNone() ? Key : Row.TopicId;
-		if (!bFound && Id == TopicId)
-		{
-			OutTopic = Row;
-			OutTopic.TopicId = Id;
-			bFound = true;
-		}
-	});
-	return bFound;
+	const int32* Index = TopicIndexById.Find(TopicId);
+	return Index ? &Topics[*Index] : nullptr;
 }
 
 TArray<FDialogueTopicView> UDialogueSubsystem::BuildTopicViews(FName NPCId, const TArray<FName>& Choices) const
 {
 	TArray<FDialogueTopicView> Views;
-	if (!TopicTable || NPCId.IsNone())
+	if (NPCId.IsNone())
 	{
 		return Views;
 	}
@@ -135,34 +217,32 @@ TArray<FDialogueTopicView> UDialogueSubsystem::BuildTopicViews(FName NPCId, cons
 	};
 	TArray<FSortable> Sortables;
 
-	TopicTable->ForeachRow<FDialogueTopicRow>(TEXT("DialogueTopic"), [&](const FName& Key, const FDialogueTopicRow& Row)
+	for (const FDialogueTopicDef& Topic : Topics)
 	{
-		if (Row.NPCId != NPCId)
+		if (Topic.NPCId != NPCId)
 		{
-			return;
+			continue;
 		}
 
-		const FName Id = Row.TopicId.IsNone() ? Key : Row.TopicId;
-
 		// Either the sub-choices of the last response, or the root list.
-		if (Choices.Num() > 0 ? !Choices.Contains(Id) : Row.bChoiceOnly)
+		if (Choices.Num() > 0 ? !Choices.Contains(Topic.TopicId) : Topic.bChoiceOnly)
 		{
-			return;
+			continue;
 		}
 
 		// A topic is offered only while it has a response whose conditions pass.
-		FDialogueInfoRow Info;
-		if (!PickInfo(Id, Info))
+		FDialogueInfoDef Info;
+		if (!PickInfo(Topic.TopicId, Info))
 		{
-			return;
+			continue;
 		}
 
 		FSortable& Item = Sortables.AddDefaulted_GetRef();
-		Item.View.TopicId = Id;
-		Item.View.PromptText = Row.PromptText;
+		Item.View.TopicId = Topic.TopicId;
+		Item.View.PromptText = Topic.PromptText;
 		Item.View.bAlreadySaid = SaidInfoIds.Contains(Info.InfoId);
-		Item.Priority = Row.Priority;
-	});
+		Item.Priority = Topic.Priority;
+	}
 
 	Sortables.StableSort([](const FSortable& A, const FSortable& B)
 	{
@@ -253,7 +333,7 @@ void UDialogueSubsystem::SelectTopic(FName TopicId)
 		return View.TopicId == TopicId;
 	});
 
-	FDialogueInfoRow Info;
+	FDialogueInfoDef Info;
 	if (!bOffered || !PickInfo(TopicId, Info))
 	{
 		return;
@@ -303,9 +383,9 @@ void UDialogueSubsystem::FinishResponse()
 	bIsSpeaking = false;
 	LineIndex = INDEX_NONE;
 
-	const FDialogueInfoRow Finished = CurrentInfo;
+	const FDialogueInfoDef Finished = CurrentInfo;
 	const FName FinishedTopicId = CurrentTopicId;
-	CurrentInfo = FDialogueInfoRow();
+	CurrentInfo = FDialogueInfoDef();
 	CurrentTopicId = NAME_None;
 
 	SaidInfoIds.Add(Finished.InfoId);
@@ -330,8 +410,8 @@ void UDialogueSubsystem::FinishResponse()
 		return;
 	}
 
-	FDialogueTopicRow Topic;
-	ChoiceTopicIds = FindTopic(FinishedTopicId, Topic) ? Topic.ChoiceTopicIds : TArray<FName>();
+	const FDialogueTopicDef* Topic = FindTopic(FinishedTopicId);
+	ChoiceTopicIds = Topic ? Topic->ChoiceTopicIds : TArray<FName>();
 	RefreshTopics();
 }
 
@@ -352,7 +432,7 @@ void UDialogueSubsystem::EndDialogue()
 	ActiveInteractor.Reset();
 	ChoiceTopicIds.Reset();
 	CurrentTopics.Reset();
-	CurrentInfo = FDialogueInfoRow();
+	CurrentInfo = FDialogueInfoDef();
 	CurrentTopicId = NAME_None;
 	LineIndex = INDEX_NONE;
 	bIsSpeaking = false;

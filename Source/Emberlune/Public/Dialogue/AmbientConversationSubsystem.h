@@ -10,17 +10,33 @@
 #include "AmbientConversationSubsystem.generated.h"
 
 class ANPCCharacter;
-class UDataTable;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnSubtitle, const FText&, Speaker, const FText&, Line, float, Duration);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnSubtitleCleared);
 
-/** A conversation that is currently running. */
+/** One line as used at runtime (from FAmbientLineRow). */
+struct FAmbientLineDef
+{
+	FName Speaker;
+	FText Text;
+};
+
+/** A conversation as used at runtime (FAmbientConversationRow + its lines in order). */
+struct FAmbientConversationDef
+{
+	FName ConversationId;
+	TArray<FName> ParticipantIds;
+	TArray<FString> Conditions;
+	float MaxParticipantDistance = 400.f;
+	TArray<FAmbientLineDef> Lines;
+};
+
+/** A conversation that is currently running. Participants are in the same order as ParticipantIds. */
 struct FActiveConversation
 {
 	FName ConversationId;
 	TArray<TWeakObjectPtr<ANPCCharacter>> Participants;
-	TArray<FString> Lines;
+	TArray<FAmbientLineDef> Lines;
 	int32 LineIndex = INDEX_NONE;
 	FTimerHandle LineTimer;
 };
@@ -55,6 +71,9 @@ public:
 	FOnSubtitleCleared OnSubtitleCleared;
 
 private:
+	/** Reads the Conversation / ConversationLine tables and logs broken references. */
+	void LoadContent();
+
 	void ScanConversations();
 	void AdvanceLine(FName ConversationId);
 	void EndConversation(FName ConversationId, bool bInterrupted);
@@ -62,8 +81,8 @@ private:
 	FActiveConversation* FindActive(FName ConversationId);
 	bool IsPlayerWithin(const FVector& Location, float Range) const;
 
-	UPROPERTY()
-	TObjectPtr<UDataTable> ConversationTable;
+	TArray<FAmbientConversationDef> Conversations;
+	TMap<FName, int32> ConversationIndexById;
 
 	TMap<FName, TWeakObjectPtr<ANPCCharacter>> NPCsById;
 

@@ -24,51 +24,97 @@ void UQuestSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		Events->Subscribe(EmberTags::Event, Listener);
 	}
 
-	QuestTable = UEmberDataSettings::Get()->QuestTable.LoadSynchronous();
-	if (!QuestTable)
+	LoadContent();
+}
+
+void UQuestSubsystem::LoadContent()
+{
+	QuestsById.Reset();
+	ObjectivesByQuest.Reset();
+
+	const UEmberDataSettings* Settings = UEmberDataSettings::Get();
+	const UDataTable* QuestTable = Settings->QuestTable.LoadSynchronous();
+	const UDataTable* ObjectiveTable = Settings->QuestObjectiveTable.LoadSynchronous();
+	if (!QuestTable || !ObjectiveTable)
 	{
-		UE_LOG(LogEmberlune, Warning, TEXT("[Quest] Quest table is not set in Project Settings > Game > Emberlune."));
+		UE_LOG(LogEmberlune, Warning, TEXT("[Quest] Quest/QuestObjective tables are not set in Project Settings > Game > Emberlune."));
+		return;
 	}
+
+	QuestTable->ForeachRow<FQuestRow>(TEXT("Quest"), [this](const FName& Key, const FQuestRow& Row)
+	{
+		QuestsById.Add(Key, Row);
+	});
+
+	// Objectives grouped by QuestId and sorted by Order; that order is also the save order.
+	TMap<FName, TArray<const FQuestObjectiveRow*>> RowsByQuest;
+	ObjectiveTable->ForeachRow<FQuestObjectiveRow>(TEXT("QuestObjective"), [&RowsByQuest](const FName& Key, const FQuestObjectiveRow& Row)
+	{
+		RowsByQuest.FindOrAdd(Row.QuestId).Add(&Row);
+	});
+
+	for (TPair<FName, TArray<const FQuestObjectiveRow*>>& Pair : RowsByQuest)
+	{
+		if (!QuestsById.Contains(Pair.Key))
+		{
+			UE_LOG(LogEmberlune, Warning, TEXT("[Data] QuestObjective rows refer to unknown QuestId '%s'."), *Pair.Key.ToString());
+			continue;
+		}
+
+		Pair.Value.StableSort([](const FQuestObjectiveRow& A, const FQuestObjectiveRow& B) { return A.Order < B.Order; });
+
+		TArray<FQuestObjectiveDef>& Defs = ObjectivesByQuest.Add(Pair.Key);
+		for (const FQuestObjectiveRow* Row : Pair.Value)
+		{
+			FQuestObjectiveDef& Def = Defs.AddDefaulted_GetRef();
+			Def.ObjectiveType = Row->ObjectiveType;
+			Def.TargetId = Row->TargetId;
+			Def.RequiredCount = FMath::Max(1, Row->RequiredCount);
+			Def.bOneShot = Row->bOneShot;
+			Def.Description = Row->Description;
+
+			if (Row->TargetId.IsNone())
+			{
+				UE_LOG(LogEmberlune, Warning, TEXT("[Data] An objective of quest '%s' has no TargetId."), *Pair.Key.ToString());
+			}
+		}
+	}
+
+	for (const TPair<FName, FQuestRow>& Quest : QuestsById)
+	{
+		if (!ObjectivesByQuest.Contains(Quest.Key))
+		{
+			UE_LOG(LogEmberlune, Warning, TEXT("[Data] Quest '%s' has no objectives in the QuestObjective table."), *Quest.Key.ToString());
+		}
+	}
+
+	UE_LOG(LogEmberlune, Log, TEXT("[Quest] Loaded %d quests."), QuestsById.Num());
 }
 
 bool UQuestSubsystem::GetQuestRow(FName QuestId, FQuestRow& OutRow) const
 {
-	if (!QuestTable || QuestId.IsNone())
-	{
-		return false;
-	}
-
-	// Normally the row name is the quest id.
-	if (const FQuestRow* Row = QuestTable->FindRow<FQuestRow>(QuestId, TEXT("Quest"), false))
+	if (const FQuestRow* Row = QuestsById.Find(QuestId))
 	{
 		OutRow = *Row;
-		OutRow.QuestId = QuestId;
 		return true;
 	}
-
-	bool bFound = false;
-	QuestTable->ForeachRow<FQuestRow>(TEXT("Quest"), [&](const FName& Key, const FQuestRow& Row)
-	{
-		if (!bFound && Row.QuestId == QuestId)
-		{
-			OutRow = Row;
-			bFound = true;
-		}
-	});
-	return bFound;
+	return false;
 }
 
-UQuestInstance* UQuestSubsystem::CreateInstance(FName QuestId, const FQuestRow& Row)
+UQuestInstance* UQuestSubsystem::CreateInstance(FName QuestId)
 {
 	UQuestInstance* Instance = NewObject<UQuestInstance>(this);
 	Instance->QuestId = QuestId;
 	Instance->State = EQuestState::Active;
 
-	for (const FQuestObjectiveDef& Def : Row.Objectives)
+	if (const TArray<FQuestObjectiveDef>* Defs = ObjectivesByQuest.Find(QuestId))
 	{
-		if (UQuestObjective* Objective = UQuestObjective::Create(Instance, Def))
+		for (const FQuestObjectiveDef& Def : *Defs)
 		{
-			Instance->Objectives.Add(Objective);
+			if (UQuestObjective* Objective = UQuestObjective::Create(Instance, Def))
+			{
+				Instance->Objectives.Add(Objective);
+			}
 		}
 	}
 	return Instance;
@@ -82,14 +128,13 @@ bool UQuestSubsystem::AcceptQuest(FName QuestId)
 		return false;
 	}
 
-	FQuestRow Row;
-	if (!GetQuestRow(QuestId, Row))
+	if (!QuestsById.Contains(QuestId))
 	{
 		UE_LOG(LogEmberlune, Warning, TEXT("[Quest] Unknown quest '%s'."), *QuestId.ToString());
 		return false;
 	}
 
-	ActiveQuests.Add(QuestId, CreateInstance(QuestId, Row));
+	ActiveQuests.Add(QuestId, CreateInstance(QuestId));
 	OnQuestUpdated.Broadcast(QuestId);
 	return true;
 }
@@ -282,14 +327,13 @@ void UQuestSubsystem::ReadFrom(const UEmberSaveGame& In)
 		}
 
 		// Definitions come from the table; only the counts come from the save.
-		FQuestRow Row;
-		if (!GetQuestRow(Data.QuestId, Row))
+		if (!QuestsById.Contains(Data.QuestId))
 		{
 			UE_LOG(LogEmberlune, Warning, TEXT("[Quest] Saved quest '%s' no longer exists; skipped."), *Data.QuestId.ToString());
 			continue;
 		}
 
-		UQuestInstance* Instance = CreateInstance(Data.QuestId, Row);
+		UQuestInstance* Instance = CreateInstance(Data.QuestId);
 		for (int32 Index = 0; Index < Instance->Objectives.Num(); ++Index)
 		{
 			if (Data.ObjectiveCounts.IsValidIndex(Index))

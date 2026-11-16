@@ -1,14 +1,20 @@
 // Emberlune - Data layer. DataTable row structures (content definitions).
 // Authored in Excel, exported as CSV and imported as DataTable assets. Runtime progress never lives here.
+//
+// Every cell holds ONE plain value so the sheets can be written by hand:
+//   - the first column (row name) is the id of the row;
+//   - lists that belong to a row (dialogue lines, quest objectives, conversation lines) are separate
+//     tables with one row per entry, linked by id and sorted by Order;
+//   - short lists (conditions, choice topics, participants) are a single text cell separated by ';' or ','.
+// The Service-layer subsystems group and validate the rows when they load them.
 
 #pragma once
 
 #include "CoreMinimal.h"
 #include "Engine/DataTable.h"
-#include "GameplayTagContainer.h"
 #include "EmberDataRows.generated.h"
 
-/** One time slot of one NPC's daily schedule. */
+/** One time slot of one NPC's daily schedule. Row name: any unique name (e.g. Elder_Day). */
 USTRUCT(BlueprintType)
 struct FNPCScheduleRow : public FTableRowBase
 {
@@ -34,15 +40,11 @@ struct FNPCScheduleRow : public FTableRowBase
 	FName ActivityTag;
 };
 
-/** A topic the player can pick when talking to an NPC. */
+/** A topic the player can pick when talking to an NPC. Row name = TopicId. */
 USTRUCT(BlueprintType)
 struct FDialogueTopicRow : public FTableRowBase
 {
 	GENERATED_BODY()
-
-	/** Defaults to the row name when left empty. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dialogue")
-	FName TopicId;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dialogue")
 	FName NPCId;
@@ -54,35 +56,27 @@ struct FDialogueTopicRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dialogue")
 	int32 Priority = 0;
 
-	/** When set, these topics replace the list after this topic's response (e.g. Accept / Decline). */
+	/** TopicIds that replace the list after this topic's response, e.g. "T_Accept; T_Decline". */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dialogue")
-	TArray<FName> ChoiceTopicIds;
+	FString Choices;
 
 	/** True for topics that only appear as a choice of another topic. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dialogue")
 	bool bChoiceOnly = false;
 };
 
-/** A response (set of lines) for a topic. The first row whose conditions pass is used. */
+/** A possible response to a topic. Row name = InfoId. Its lines are in the DialogueLine table. */
 USTRUCT(BlueprintType)
 struct FDialogueInfoRow : public FTableRowBase
 {
 	GENERATED_BODY()
 
-	/** Defaults to the row name when left empty. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dialogue")
-	FName InfoId;
-
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dialogue")
 	FName TopicId;
 
-	/** See EmberConditions.h for the syntax. All must pass. */
+	/** All must pass, e.g. "QuestActive:Q_Cave; HourBetween:18-22". See EmberConditions.h. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dialogue")
-	TArray<FString> Conditions;
-
-	/** Lines spoken by the NPC, in order. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dialogue")
-	TArray<FText> Lines;
+	FString Conditions;
 
 	/** Among passing rows the highest priority wins. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dialogue")
@@ -96,13 +90,30 @@ struct FDialogueInfoRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dialogue")
 	bool bGoodbye = false;
 
-	/** Game event published after the last line (e.g. Event.Quest.Accept). */
+	/** Gameplay tag published after the last line, e.g. "Event.Quest.Accept". Empty for none. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dialogue")
-	FGameplayTag EventTag;
+	FName EventTag;
 
 	/** TargetId of that event (e.g. the QuestId). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dialogue")
 	FName EventTargetId;
+};
+
+/** One line of a response. Row name: any unique name (e.g. I_Elder_Greet_1). */
+USTRUCT(BlueprintType)
+struct FDialogueLineRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dialogue")
+	FName InfoId;
+
+	/** Lines of one response are spoken in ascending order. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dialogue")
+	int32 Order = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dialogue")
+	FText Text;
 };
 
 UENUM(BlueprintType)
@@ -113,11 +124,37 @@ enum class EQuestObjectiveType : uint8
 	TalkToNPC
 };
 
-/** Definition of one quest objective. */
+/** A quest. Row name = QuestId. Its objectives are in the QuestObjective table. */
 USTRUCT(BlueprintType)
-struct FQuestObjectiveDef
+struct FQuestRow : public FTableRowBase
 {
 	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Quest")
+	FText Title;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Quest")
+	FText Description;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Quest")
+	FName GiverNPC;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Quest")
+	FName ReportNPC;
+};
+
+/** One objective of a quest. Row name: any unique name (e.g. Q_Cave_1). */
+USTRUCT(BlueprintType)
+struct FQuestObjectiveRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Quest")
+	FName QuestId;
+
+	/** Objectives are listed and saved in ascending order. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Quest")
+	int32 Order = 0;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Quest")
 	EQuestObjectiveType ObjectiveType = EQuestObjectiveType::VisitLocation;
@@ -137,50 +174,89 @@ struct FQuestObjectiveDef
 	FText Description;
 };
 
+/** Runtime definition of one objective, built from FQuestObjectiveRow (not a table row). */
 USTRUCT(BlueprintType)
-struct FQuestRow : public FTableRowBase
+struct FQuestObjectiveDef
 {
 	GENERATED_BODY()
 
-	/** Defaults to the row name when left empty. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Quest")
-	FName QuestId;
+	EQuestObjectiveType ObjectiveType = EQuestObjectiveType::VisitLocation;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Quest")
-	FText Title;
+	FName TargetId;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Quest")
+	int32 RequiredCount = 1;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Quest")
+	bool bOneShot = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Quest")
 	FText Description;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Quest")
-	FName GiverNPC;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Quest")
-	FName ReportNPC;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Quest")
-	TArray<FQuestObjectiveDef> Objectives;
 };
 
-/** A conversation between NPCs that the player can overhear. The row name is the ConversationId. */
+/** A conversation between NPCs that the player can overhear. Row name = ConversationId. */
 USTRUCT(BlueprintType)
 struct FAmbientConversationRow : public FTableRowBase
 {
 	GENERATED_BODY()
 
-	/** NPCIds of the participants. Index in this list is the speaker index used by Lines. */
+	/** NPCIds of the participants, e.g. "Elder; Smith". */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Conversation")
-	TArray<FName> ParticipantNPCIds;
+	FString Participants;
 
-	/** "SpeakerIndex|Text", e.g. "0|Morning. Busy day?" */
+	/** All must pass. See EmberConditions.h. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Conversation")
-	TArray<FString> Lines;
-
-	/** See EmberConditions.h for the syntax. All must pass. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Conversation")
-	TArray<FString> Conditions;
+	FString Conditions;
 
 	/** Participants must be within this distance of each other to start. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Conversation")
 	float MaxParticipantDistance = 400.f;
 };
+
+/** One line of an NPC-to-NPC conversation. Row name: any unique name (e.g. C_Evening_1). */
+USTRUCT(BlueprintType)
+struct FAmbientLineRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Conversation")
+	FName ConversationId;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Conversation")
+	int32 Order = 0;
+
+	/** NPCId of the speaker; must be one of the conversation's participants. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Conversation")
+	FName Speaker;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Conversation")
+	FText Text;
+};
+
+namespace EmberData
+{
+	/** Splits a list cell ("A; B, C") into trimmed, non-empty entries. */
+	inline TArray<FString> SplitList(const FString& Cell)
+	{
+		TArray<FString> Parts;
+		Cell.Replace(TEXT(","), TEXT(";")).ParseIntoArray(Parts, TEXT(";"), true);
+		for (FString& Part : Parts)
+		{
+			Part.TrimStartAndEndInline();
+		}
+		Parts.RemoveAll([](const FString& Part) { return Part.IsEmpty(); });
+		return Parts;
+	}
+
+	inline TArray<FName> SplitNames(const FString& Cell)
+	{
+		TArray<FName> Names;
+		for (const FString& Part : SplitList(Cell))
+		{
+			Names.Add(FName(*Part));
+		}
+		return Names;
+	}
+}

@@ -1,4 +1,5 @@
 #include "Dialogue/AmbientConversationSubsystem.h"
+#include "Emberlune.h"
 #include "Engine/DataTable.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
@@ -21,11 +22,77 @@ void UAmbientConversationSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
 
-	ConversationTable = UEmberDataSettings::Get()->ConversationTable.LoadSynchronous();
+	LoadContent();
 
-	if (ConversationTable)
+	if (Conversations.Num() > 0)
 	{
 		InWorld.GetTimerManager().SetTimer(ScanTimer, this, &UAmbientConversationSubsystem::ScanConversations, ScanInterval, true);
+	}
+}
+
+void UAmbientConversationSubsystem::LoadContent()
+{
+	Conversations.Reset();
+	ConversationIndexById.Reset();
+
+	const UEmberDataSettings* Settings = UEmberDataSettings::Get();
+	const UDataTable* ConversationTable = Settings->ConversationTable.LoadSynchronous();
+	const UDataTable* LineTable = Settings->ConversationLineTable.LoadSynchronous();
+	if (!ConversationTable || !LineTable)
+	{
+		// Optional content: a world without NPC-to-NPC conversations is valid.
+		return;
+	}
+
+	ConversationTable->ForeachRow<FAmbientConversationRow>(TEXT("AmbientConversation"), [this](const FName& Key, const FAmbientConversationRow& Row)
+	{
+		FAmbientConversationDef& Def = Conversations.AddDefaulted_GetRef();
+		Def.ConversationId = Key;
+		Def.ParticipantIds = EmberData::SplitNames(Row.Participants);
+		Def.Conditions = EmberData::SplitList(Row.Conditions);
+		Def.MaxParticipantDistance = Row.MaxParticipantDistance;
+		ConversationIndexById.Add(Key, Conversations.Num() - 1);
+
+		if (Def.ParticipantIds.Num() < 2)
+		{
+			UE_LOG(LogEmberlune, Warning, TEXT("[Data] Conversation '%s' needs at least two participants."), *Key.ToString());
+		}
+	});
+
+	TMap<FName, TArray<const FAmbientLineRow*>> RowsByConversation;
+	LineTable->ForeachRow<FAmbientLineRow>(TEXT("AmbientLine"), [&RowsByConversation](const FName& Key, const FAmbientLineRow& Row)
+	{
+		RowsByConversation.FindOrAdd(Row.ConversationId).Add(&Row);
+	});
+
+	for (TPair<FName, TArray<const FAmbientLineRow*>>& Pair : RowsByConversation)
+	{
+		const int32* Index = ConversationIndexById.Find(Pair.Key);
+		if (!Index)
+		{
+			UE_LOG(LogEmberlune, Warning, TEXT("[Data] ConversationLine rows refer to unknown ConversationId '%s'."), *Pair.Key.ToString());
+			continue;
+		}
+
+		FAmbientConversationDef& Def = Conversations[*Index];
+		Pair.Value.StableSort([](const FAmbientLineRow& A, const FAmbientLineRow& B) { return A.Order < B.Order; });
+		for (const FAmbientLineRow* Row : Pair.Value)
+		{
+			if (!Def.ParticipantIds.Contains(Row->Speaker))
+			{
+				UE_LOG(LogEmberlune, Warning, TEXT("[Data] Conversation '%s': speaker '%s' is not a participant."), *Pair.Key.ToString(), *Row->Speaker.ToString());
+				continue;
+			}
+			Def.Lines.Add({ Row->Speaker, Row->Text });
+		}
+	}
+
+	for (const FAmbientConversationDef& Def : Conversations)
+	{
+		if (Def.Lines.Num() == 0)
+		{
+			UE_LOG(LogEmberlune, Warning, TEXT("[Data] Conversation '%s' has no lines in the ConversationLine table."), *Def.ConversationId.ToString());
+		}
 	}
 }
 
@@ -98,27 +165,23 @@ bool UAmbientConversationSubsystem::IsPlayerWithin(const FVector& Location, floa
 
 void UAmbientConversationSubsystem::ScanConversations()
 {
-	if (!ConversationTable)
+	for (const FAmbientConversationDef& Def : Conversations)
 	{
-		return;
-	}
-
-	for (const FName& ConversationId : ConversationTable->GetRowNames())
-	{
-		TryStart(ConversationId);
+		TryStart(Def.ConversationId);
 	}
 }
 
 bool UAmbientConversationSubsystem::TryStart(FName ConversationId)
 {
 	const UWorld* World = GetWorld();
-	if (!World || !ConversationTable || FindActive(ConversationId))
+	const int32* DefIndex = ConversationIndexById.Find(ConversationId);
+	if (!World || !DefIndex || FindActive(ConversationId))
 	{
 		return false;
 	}
 
-	const FAmbientConversationRow* Row = ConversationTable->FindRow<FAmbientConversationRow>(ConversationId, TEXT("AmbientConversation"), false);
-	if (!Row || Row->ParticipantNPCIds.Num() < 2 || Row->Lines.Num() == 0)
+	const FAmbientConversationDef& Def = Conversations[*DefIndex];
+	if (Def.ParticipantIds.Num() < 2 || Def.Lines.Num() == 0)
 	{
 		return false;
 	}
@@ -131,14 +194,14 @@ bool UAmbientConversationSubsystem::TryStart(FName ConversationId)
 		}
 	}
 
-	if (!FEmberConditions::EvaluateAll(World->GetGameInstance(), Row->Conditions))
+	if (!FEmberConditions::EvaluateAll(World->GetGameInstance(), Def.Conditions))
 	{
 		return false;
 	}
 
 	// Every participant must be loaded, free and close to the others.
 	TArray<ANPCCharacter*> Participants;
-	for (const FName& NPCId : Row->ParticipantNPCIds)
+	for (const FName& NPCId : Def.ParticipantIds)
 	{
 		ANPCCharacter* NPC = FindNPC(NPCId);
 		if (!NPC || NPC->IsTalking() || ReservedNPCs.Contains(NPC))
@@ -151,7 +214,7 @@ bool UAmbientConversationSubsystem::TryStart(FName ConversationId)
 	const FVector Anchor = Participants[0]->GetActorLocation();
 	for (const ANPCCharacter* NPC : Participants)
 	{
-		if (FVector::DistSquared(Anchor, NPC->GetActorLocation()) > FMath::Square(Row->MaxParticipantDistance))
+		if (FVector::DistSquared(Anchor, NPC->GetActorLocation()) > FMath::Square(Def.MaxParticipantDistance))
 		{
 			return false;
 		}
@@ -164,7 +227,7 @@ bool UAmbientConversationSubsystem::TryStart(FName ConversationId)
 
 	FActiveConversation& Conversation = Active.AddDefaulted_GetRef();
 	Conversation.ConversationId = ConversationId;
-	Conversation.Lines = Row->Lines;
+	Conversation.Lines = Def.Lines;
 
 	for (ANPCCharacter* NPC : Participants)
 	{
@@ -208,16 +271,13 @@ void UAmbientConversationSubsystem::AdvanceLine(FName ConversationId)
 		return;
 	}
 
-	// "SpeakerIndex|Text"
-	FString SpeakerString;
-	FString Text;
-	const FString& Raw = Conversation->Lines[Conversation->LineIndex];
-	if (!Raw.Split(TEXT("|"), &SpeakerString, &Text))
+	// Lines name their speaker by NPCId (checked against the participants at load).
+	const FAmbientLineDef& Line = Conversation->Lines[Conversation->LineIndex];
+	int32 SpeakerIndex = Conversation->Participants.IndexOfByPredicate([&Line](const TWeakObjectPtr<ANPCCharacter>& Participant)
 	{
-		SpeakerString = TEXT("0");
-		Text = Raw;
-	}
-	const int32 SpeakerIndex = FMath::Clamp(FCString::Atoi(*SpeakerString), 0, Conversation->Participants.Num() - 1);
+		return Participant.IsValid() && Participant->GetNPCId() == Line.Speaker;
+	});
+	SpeakerIndex = FMath::Max(SpeakerIndex, 0);
 	ANPCCharacter* Speaker = Conversation->Participants[SpeakerIndex].Get();
 
 	// Listeners look at the speaker; the speaker looks at the first other participant.
@@ -241,7 +301,7 @@ void UAmbientConversationSubsystem::AdvanceLine(FName ConversationId)
 		}
 	}
 
-	const float Duration = FMath::Clamp(Text.Len() * 0.07f, 2.f, 7.f);
+	const float Duration = FMath::Clamp(Line.Text.ToString().Len() * 0.07f, 2.f, 7.f);
 
 	FTimerHandle Handle;
 	World->GetTimerManager().SetTimer(Handle,
@@ -251,7 +311,7 @@ void UAmbientConversationSubsystem::AdvanceLine(FName ConversationId)
 	// The subtitle names the speaker and is only shown when the player is near enough to overhear.
 	if (IsPlayerWithin(Speaker->GetActorLocation(), SubtitleRange))
 	{
-		OnSubtitle.Broadcast(Speaker->GetDisplayName(), FText::FromString(Text), Duration);
+		OnSubtitle.Broadcast(Speaker->GetDisplayName(), Line.Text, Duration);
 	}
 }
 

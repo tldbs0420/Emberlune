@@ -7,6 +7,7 @@
 
 #include "CoreMinimal.h"
 #include "UObject/Object.h"
+#include "GameplayTagContainer.h"
 #include "Core/EmberTypes.h"
 #include "Data/EmberDataRows.h"
 #include "QuestObjective.generated.h"

@@ -7,13 +7,38 @@
 
 #include "CoreMinimal.h"
 #include "Engine/TimerHandle.h"
+#include "GameplayTagContainer.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Data/EmberDataRows.h"
 #include "Save/SaveInterfaces.h"
 #include "DialogueSubsystem.generated.h"
 
 class ANPCCharacter;
-class UDataTable;
+
+/** A topic as used at runtime (built from FDialogueTopicRow). */
+struct FDialogueTopicDef
+{
+	FName TopicId;
+	FName NPCId;
+	FText PromptText;
+	int32 Priority = 0;
+	TArray<FName> ChoiceTopicIds;
+	bool bChoiceOnly = false;
+};
+
+/** A response as used at runtime (FDialogueInfoRow + its FDialogueLineRow lines in order). */
+struct FDialogueInfoDef
+{
+	FName InfoId;
+	FName TopicId;
+	TArray<FString> Conditions;
+	TArray<FText> Lines;
+	int32 Priority = 0;
+	bool bSayOnce = false;
+	bool bGoodbye = false;
+	FGameplayTag EventTag;
+	FName EventTargetId;
+};
 
 /** One selectable topic as shown by the dialogue screen. */
 USTRUCT(BlueprintType)
@@ -97,10 +122,13 @@ public:
 	virtual void ReadFrom(const UEmberSaveGame& In) override;
 
 private:
-	/** Best response for a topic right now: conditions pass, not an exhausted say-once row, highest priority. */
-	bool PickInfo(FName TopicId, FDialogueInfoRow& OutInfo) const;
+	/** Reads the Topic / Info / Line tables, groups them by id and logs broken references. */
+	void LoadContent();
 
-	bool FindTopic(FName TopicId, FDialogueTopicRow& OutTopic) const;
+	/** Best response for a topic right now: conditions pass, not an exhausted say-once row, highest priority. */
+	bool PickInfo(FName TopicId, FDialogueInfoDef& OutInfo) const;
+
+	const FDialogueTopicDef* FindTopic(FName TopicId) const;
 
 	/** Topics of an NPC that currently have a response. Choices replaces the root list when not empty. */
 	TArray<FDialogueTopicView> BuildTopicViews(FName NPCId, const TArray<FName>& Choices) const;
@@ -112,11 +140,10 @@ private:
 	UFUNCTION()
 	void HandleQuestUpdated(FName QuestId);
 
-	UPROPERTY()
-	TObjectPtr<UDataTable> TopicTable;
-
-	UPROPERTY()
-	TObjectPtr<UDataTable> InfoTable;
+	/** Content grouped at load time (table order kept). */
+	TArray<FDialogueTopicDef> Topics;
+	TMap<FName, int32> TopicIndexById;
+	TMap<FName, TArray<FDialogueInfoDef>> InfosByTopic;
 
 	TWeakObjectPtr<ANPCCharacter> ActiveNPC;
 	TWeakObjectPtr<AActor> ActiveInteractor;
@@ -131,7 +158,7 @@ private:
 	TArray<FName> ChoiceTopicIds;
 
 	/** Response being spoken. */
-	FDialogueInfoRow CurrentInfo;
+	FDialogueInfoDef CurrentInfo;
 	FName CurrentTopicId;
 	int32 LineIndex = INDEX_NONE;
 	bool bIsSpeaking = false;

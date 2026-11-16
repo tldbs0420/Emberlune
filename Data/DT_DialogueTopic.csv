@@ -1,9 +1,9 @@
----,TopicId,NPCId,PromptText,Priority,ChoiceTopicIds,bChoiceOnly
-T_Elder_Greet,T_Elder_Greet,Elder,Hello.,10,,False
-T_Elder_Quest,T_Elder_Quest,Elder,Is there anything I can do?,5,"(""T_Elder_Accept"",""T_Elder_Decline"")",False
-T_Elder_Accept,T_Elder_Accept,Elder,I'll do it.,2,,True
-T_Elder_Decline,T_Elder_Decline,Elder,Not right now.,1,,True
-T_Elder_Report,T_Elder_Report,Elder,About the lever in the cave...,8,,False
-T_Elder_Bye,T_Elder_Bye,Elder,Goodbye.,-10,,False
-T_Smith_Greet,T_Smith_Greet,Smith,Hello.,10,,False
-T_Smith_Bye,T_Smith_Bye,Smith,Goodbye.,-10,,False
+﻿---,NPCId,PromptText,Priority,Choices,bChoiceOnly
+T_Elder_Greet,Elder,안녕하세요.,10,,FALSE
+T_Elder_Quest,Elder,도울 일이 있을까요?,5,T_Elder_Accept; T_Elder_Decline,FALSE
+T_Elder_Accept,Elder,제가 하겠습니다.,2,,TRUE
+T_Elder_Decline,Elder,지금은 어렵겠네요.,1,,TRUE
+T_Elder_Report,Elder,동굴의 레버 말인데요...,8,,FALSE
+T_Elder_Bye,Elder,안녕히 계세요.,-10,,FALSE
+T_Smith_Greet,Smith,안녕하세요.,10,,FALSE
+T_Smith_Bye,Smith,수고하세요.,-10,,FALSE

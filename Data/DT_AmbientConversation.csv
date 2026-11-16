@@ -1,2 +1,2 @@
----,ParticipantNPCIds,Lines,Conditions,MaxParticipantDistance
-C_Elder_Smith_Evening,"(""Elder"",""Smith"")","(""0|Long day at the forge?"",""1|Aye. The iron was stubborn today."",""0|Rest well, then."")","(""HourBetween:18-20"")",500
+﻿---,Participants,Conditions,MaxParticipantDistance
+C_Elder_Smith_Evening,Elder; Smith,HourBetween:18-20,500
