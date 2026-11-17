@@ -33,10 +33,10 @@ public:
 	void PopScreen(UCommonActivatableWidget* Widget);
 
 	/** Opens one of the logical screens configured in the project settings. */
-	UFUNCTION(BlueprintCallable, Category = "Ember|UI")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|UI")
 	UCommonActivatableWidget* OpenScreen(EEmberScreen Screen);
 
-	UFUNCTION(BlueprintCallable, Category = "Ember|UI")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|UI")
 	void CloseScreen(EEmberScreen Screen);
 
 	/**
@@ -44,14 +44,14 @@ public:
 	 * registered on the opened screen as a UI action, because CommonUI blocks game input while a
 	 * menu is active: without it the same key could not close the screen again.
 	 */
-	UFUNCTION(BlueprintCallable, Category = "Ember|UI")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|UI")
 	void ToggleScreen(EEmberScreen Screen, const UInputAction* ToggleAction = nullptr);
 
-	UFUNCTION(BlueprintPure, Category = "Ember|UI")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|UI")
 	bool IsScreenOpen(EEmberScreen Screen) const;
 
 	/** "Back" on the top-most screen. Returns false when no screen is open. */
-	UFUNCTION(BlueprintCallable, Category = "Ember|UI")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|UI")
 	bool HandleBack();
 
 	/** Creates the primary layout for the current world if needed (it also holds the HUD). */

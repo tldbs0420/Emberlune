@@ -15,10 +15,10 @@ class AEmberMenuPlayerController : public APlayerController
 
 public:
 	/** Requests coming from the title screen (View -> Controller). */
-	UFUNCTION(BlueprintCallable, Category = "Ember|Game")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Game")
 	void RequestNewGame();
 
-	UFUNCTION(BlueprintCallable, Category = "Ember|Game")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Game")
 	void RequestContinue();
 
 protected:

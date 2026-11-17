@@ -48,14 +48,14 @@ private:
 	void ScheduleRetry();
 
 	/** BT_NPC. Its blackboard asset must contain the keys listed above. */
-	UPROPERTY(EditDefaultsOnly, Category = "AI")
+	UPROPERTY(EditDefaultsOnly, Category = "Emberlune|AI")
 	TObjectPtr<UBehaviorTree> BehaviorTreeAsset;
 
-	UPROPERTY(EditDefaultsOnly, Category = "AI")
+	UPROPERTY(EditDefaultsOnly, Category = "Emberlune|AI")
 	float AcceptanceRadius = 80.f;
 
 	/** Seconds to wait before trying again when no path is found. */
-	UPROPERTY(EditDefaultsOnly, Category = "AI")
+	UPROPERTY(EditDefaultsOnly, Category = "Emberlune|AI")
 	float RetryDelay = 3.f;
 
 	FVector ScheduleLocation = FVector::ZeroVector;

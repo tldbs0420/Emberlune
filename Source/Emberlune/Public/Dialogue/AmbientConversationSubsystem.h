@@ -57,17 +57,17 @@ public:
 	ANPCCharacter* FindNPC(FName NPCId) const;
 
 	/** Starts the conversation when every start condition holds. */
-	UFUNCTION(BlueprintCallable, Category = "Ember|Conversation")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Conversation")
 	bool TryStart(FName ConversationId);
 
 	/** Winds up the conversation NPC takes part in (e.g. the player starts talking to it). */
 	void Interrupt(ANPCCharacter* NPC);
 
 	/** A line the player is close enough to hear. */
-	UPROPERTY(BlueprintAssignable, Category = "Ember|Conversation")
+	UPROPERTY(BlueprintAssignable, Category = "Emberlune|Conversation")
 	FOnSubtitle OnSubtitle;
 
-	UPROPERTY(BlueprintAssignable, Category = "Ember|Conversation")
+	UPROPERTY(BlueprintAssignable, Category = "Emberlune|Conversation")
 	FOnSubtitleCleared OnSubtitleCleared;
 
 private:

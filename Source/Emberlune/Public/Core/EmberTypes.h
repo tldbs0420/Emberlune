@@ -64,11 +64,11 @@ struct FObjectStateRecord
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "State")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "Emberlune|State")
 	bool bIsActivated = false;
 
 	/** Free-form extra state (e.g. door: 0 closed / 1 open). */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "State")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "Emberlune|State")
 	int32 StateValue = 0;
 };
 

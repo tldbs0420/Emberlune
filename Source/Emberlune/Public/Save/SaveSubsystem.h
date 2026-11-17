@@ -23,31 +23,31 @@ public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 
 	/** Starts an asynchronous save. Returns false when a save is already running. */
-	UFUNCTION(BlueprintCallable, Category = "Ember|Save")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Save")
 	bool SaveGame(const FString& Slot);
 
 	/** Restores every participant from the slot. Nothing is applied when the file is missing, broken or too new. */
-	UFUNCTION(BlueprintCallable, Category = "Ember|Save")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Save")
 	bool LoadGame(const FString& Slot);
 
-	UFUNCTION(BlueprintPure, Category = "Ember|Save")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Save")
 	bool HasSave(const FString& Slot) const;
 
 	/** True when the quick-save / continue slot from the project settings exists (title screen "Continue"). */
-	UFUNCTION(BlueprintPure, Category = "Ember|Save")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Save")
 	bool HasDefaultSave() const;
 
-	UFUNCTION(BlueprintPure, Category = "Ember|Save")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Save")
 	bool IsSaving() const { return bIsSaving; }
 
 	/**
 	 * "Continue" across a level change: the menu reserves the slot, travels, and the game mode of the
 	 * next world consumes it. Kept here because this subsystem outlives the map (GameInstance lifetime).
 	 */
-	UFUNCTION(BlueprintCallable, Category = "Ember|Save")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Save")
 	void SetLoadOnNextWorld(const FString& Slot) { LoadOnNextWorld = Slot; }
 
-	UFUNCTION(BlueprintCallable, Category = "Ember|Save")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Save")
 	void ClearLoadOnNextWorld() { LoadOnNextWorld.Reset(); }
 
 	/** Returns the reserved slot once and clears it. False when nothing was reserved (= new game). */
@@ -57,10 +57,10 @@ public:
 	void RegisterParticipant(UObject* Participant);
 	void UnregisterParticipant(UObject* Participant);
 
-	UPROPERTY(BlueprintAssignable, Category = "Ember|Save")
+	UPROPERTY(BlueprintAssignable, Category = "Emberlune|Save")
 	FOnSaveFinished OnSaveFinished;
 
-	UPROPERTY(BlueprintAssignable, Category = "Ember|Save")
+	UPROPERTY(BlueprintAssignable, Category = "Emberlune|Save")
 	FOnLoadFinished OnLoadFinished;
 
 private:

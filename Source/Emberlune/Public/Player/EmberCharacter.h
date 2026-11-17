@@ -35,12 +35,12 @@ public:
 	void TryJump();
 	void StopJump();
 
-	UFUNCTION(BlueprintPure, Category = "Ember|Character")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Character")
 	bool CanMove() const { return bCanMove; }
 
 	void SetCanMove(bool bInCanMove);
 
-	UFUNCTION(BlueprintPure, Category = "Ember|Character")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Character")
 	EEmberMovementState GetMovementState() const { return MovementState; }
 
 	UEmberCameraComponent* GetEmberCamera() const { return CameraComponent; }
@@ -53,19 +53,19 @@ protected:
 private:
 	void RefreshMovementState();
 
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components", meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Emberlune|Components", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UEmberCameraComponent> CameraComponent;
 
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components", meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Emberlune|Components", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UInteractionComponent> InteractionComponent;
 
-	UPROPERTY(EditAnywhere, Category = "Movement")
+	UPROPERTY(EditAnywhere, Category = "Emberlune|Movement")
 	float WalkSpeed = 300.f;
 
-	UPROPERTY(EditAnywhere, Category = "Movement")
+	UPROPERTY(EditAnywhere, Category = "Emberlune|Movement")
 	float SprintSpeed = 600.f;
 
-	UPROPERTY(EditAnywhere, Category = "Movement")
+	UPROPERTY(EditAnywhere, Category = "Emberlune|Movement")
 	float JumpZVelocity = 500.f;
 
 	bool bCanMove = true;

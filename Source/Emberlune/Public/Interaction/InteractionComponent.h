@@ -22,19 +22,19 @@ public:
 	UInteractionComponent();
 
 	/** Re-evaluates which interactable is focused. Runs on a timer, not every frame. */
-	UFUNCTION(BlueprintCallable, Category = "Ember|Interaction")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Interaction")
 	void UpdateFocus();
 
 	/** Interacts with the focused target. Returns false (and broadcasts the reason) when it is not possible. */
-	UFUNCTION(BlueprintCallable, Category = "Ember|Interaction")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Interaction")
 	bool TryInteract();
 
 	AActor* GetFocusedActor() const;
 
-	UPROPERTY(BlueprintAssignable, Category = "Ember|Interaction")
+	UPROPERTY(BlueprintAssignable, Category = "Emberlune|Interaction")
 	FOnInteractionFocusChanged OnFocusChanged;
 
-	UPROPERTY(BlueprintAssignable, Category = "Ember|Interaction")
+	UPROPERTY(BlueprintAssignable, Category = "Emberlune|Interaction")
 	FOnInteractFailed OnInteractFailed;
 
 protected:
@@ -43,14 +43,14 @@ protected:
 
 private:
 	/** Radius of the overlap query around the owner. */
-	UPROPERTY(EditAnywhere, Category = "Interaction")
+	UPROPERTY(EditAnywhere, Category = "Emberlune|Interaction")
 	float TraceRadius = 220.f;
 
 	/** Targets farther than this are ignored. */
-	UPROPERTY(EditAnywhere, Category = "Interaction")
+	UPROPERTY(EditAnywhere, Category = "Emberlune|Interaction")
 	float MaxDistance = 250.f;
 
-	UPROPERTY(EditAnywhere, Category = "Interaction")
+	UPROPERTY(EditAnywhere, Category = "Emberlune|Interaction")
 	float UpdateInterval = 0.1f;
 
 	UPROPERTY(Transient)

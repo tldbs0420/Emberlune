@@ -20,7 +20,7 @@ public:
 
 	/** Selects the entry for the current time and hands it to the AI controller.
 	 *  Called on every hour change, after a conversation, on region re-entry and after loading. */
-	UFUNCTION(BlueprintCallable, Category = "Ember|NPC")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|NPC")
 	void ApplyCurrentSchedule();
 
 	bool HasCurrentEntry() const { return bHasEntry; }
@@ -37,7 +37,7 @@ private:
 	bool FindEntry(FName NPCId, float Hour, FNPCScheduleRow& OutEntry) const;
 
 	/** DT_NPCSchedule. Falls back to the table in the project settings when empty. */
-	UPROPERTY(EditAnywhere, Category = "Schedule")
+	UPROPERTY(EditAnywhere, Category = "Emberlune|Schedule")
 	TObjectPtr<UDataTable> ScheduleTable;
 
 	UPROPERTY(Transient)

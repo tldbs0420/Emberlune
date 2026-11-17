@@ -46,14 +46,14 @@ struct FDialogueTopicView
 {
 	GENERATED_BODY()
 
-	UPROPERTY(BlueprintReadOnly, Category = "Dialogue")
+	UPROPERTY(BlueprintReadOnly, Category = "Emberlune|Dialogue")
 	FName TopicId;
 
-	UPROPERTY(BlueprintReadOnly, Category = "Dialogue")
+	UPROPERTY(BlueprintReadOnly, Category = "Emberlune|Dialogue")
 	FText PromptText;
 
 	/** The response this topic would give has been heard before (drawn dimmed). */
-	UPROPERTY(BlueprintReadOnly, Category = "Dialogue")
+	UPROPERTY(BlueprintReadOnly, Category = "Emberlune|Dialogue")
 	bool bAlreadySaid = false;
 };
 
@@ -72,29 +72,29 @@ public:
 	virtual void Deinitialize() override;
 
 	/** Starts talking to NPC. An NPC-to-NPC conversation it was part of is wound up first. */
-	UFUNCTION(BlueprintCallable, Category = "Ember|Dialogue")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Dialogue")
 	bool StartDialogue(ANPCCharacter* NPC, AActor* Interactor = nullptr);
 
 	/** Plays the response of a topic from the current list. Ignored while a response is being spoken. */
-	UFUNCTION(BlueprintCallable, Category = "Ember|Dialogue")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Dialogue")
 	void SelectTopic(FName TopicId);
 
 	/** Skips to the next line of the current response. Lines also advance on their own. */
-	UFUNCTION(BlueprintCallable, Category = "Ember|Dialogue")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Dialogue")
 	void AdvanceLine();
 
 	/** Ends the dialogue (Goodbye / back / target left) and restores the NPC. Safe to call at any time. */
-	UFUNCTION(BlueprintCallable, Category = "Ember|Dialogue")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Dialogue")
 	void EndDialogue();
 
-	UFUNCTION(BlueprintPure, Category = "Ember|Dialogue")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Dialogue")
 	bool IsDialogueActive() const { return ActiveNPC.IsValid(); }
 
-	UFUNCTION(BlueprintPure, Category = "Ember|Dialogue")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Dialogue")
 	ANPCCharacter* GetActiveNPC() const { return ActiveNPC.Get(); }
 
 	/** Topic list as last broadcast; lets a screen that opens late catch up. */
-	UFUNCTION(BlueprintPure, Category = "Ember|Dialogue")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Dialogue")
 	TArray<FDialogueTopicView> GetCurrentTopics() const { return CurrentTopics; }
 
 	/** True when the NPC has at least one topic the player could pick now. */
@@ -105,16 +105,16 @@ public:
 	/** Forgets everything (new game). */
 	void ResetAll();
 
-	UPROPERTY(BlueprintAssignable, Category = "Ember|Dialogue")
+	UPROPERTY(BlueprintAssignable, Category = "Emberlune|Dialogue")
 	FOnDialogueStarted OnDialogueStarted;
 
-	UPROPERTY(BlueprintAssignable, Category = "Ember|Dialogue")
+	UPROPERTY(BlueprintAssignable, Category = "Emberlune|Dialogue")
 	FOnTopicsChanged OnTopicsChanged;
 
-	UPROPERTY(BlueprintAssignable, Category = "Ember|Dialogue")
+	UPROPERTY(BlueprintAssignable, Category = "Emberlune|Dialogue")
 	FOnResponseLine OnResponseLine;
 
-	UPROPERTY(BlueprintAssignable, Category = "Ember|Dialogue")
+	UPROPERTY(BlueprintAssignable, Category = "Emberlune|Dialogue")
 	FOnDialogueEnded OnDialogueEnded;
 
 	//~ ISaveParticipant

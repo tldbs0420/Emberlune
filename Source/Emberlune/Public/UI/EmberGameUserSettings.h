@@ -29,37 +29,37 @@ public:
 	static UEmberGameUserSettings* Get();
 
 	/** Blueprint access without a cast (settings screen, subtitle widget). */
-	UFUNCTION(BlueprintPure, Category = "Ember|Settings", meta = (DisplayName = "Get Ember Game User Settings"))
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Settings", meta = (DisplayName = "Get Ember Game User Settings"))
 	static UEmberGameUserSettings* GetEmberGameUserSettings() { return Get(); }
 
 	/** Remembers the current values so Revert() can restore them. */
-	UFUNCTION(BlueprintCallable, Category = "Ember|Settings")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Settings")
 	void BeginEdit();
 
 	/** Applies the values to the game and writes them to disk. */
-	UFUNCTION(BlueprintCallable, Category = "Ember|Settings")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Settings")
 	void ApplyAndSave();
 
 	/** Throws away changes made since BeginEdit(). */
-	UFUNCTION(BlueprintCallable, Category = "Ember|Settings")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Settings")
 	void Revert();
 
-	UFUNCTION(BlueprintPure, Category = "Ember|Settings")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Settings")
 	float GetMasterVolume() const { return MasterVolume; }
 
-	UFUNCTION(BlueprintCallable, Category = "Ember|Settings")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Settings")
 	void SetMasterVolume(float InVolume) { MasterVolume = FMath::Clamp(InVolume, 0.f, 1.f); }
 
-	UFUNCTION(BlueprintPure, Category = "Ember|Settings")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Settings")
 	float GetMouseSensitivity() const { return MouseSensitivity; }
 
-	UFUNCTION(BlueprintCallable, Category = "Ember|Settings")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Settings")
 	void SetMouseSensitivity(float InSensitivity) { MouseSensitivity = FMath::Clamp(InSensitivity, 0.1f, 3.f); }
 
-	UFUNCTION(BlueprintPure, Category = "Ember|Settings")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Settings")
 	bool ShouldShowSubtitles() const { return bShowSubtitles; }
 
-	UFUNCTION(BlueprintCallable, Category = "Ember|Settings")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Settings")
 	void SetShowSubtitles(bool bInShow) { bShowSubtitles = bInShow; }
 
 	//~ UGameUserSettings

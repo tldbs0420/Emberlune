@@ -19,18 +19,18 @@ public:
 	AEmberGameMode();
 
 	/** Starts a fresh game. Ignored when a game is already running (no double start). */
-	UFUNCTION(BlueprintCallable, Category = "Ember|Game")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Game")
 	void StartNewGame();
 
 	/** Restores the slot. On failure nothing changes. */
-	UFUNCTION(BlueprintCallable, Category = "Ember|Game")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Game")
 	bool LoadGame(const FString& Slot);
 
-	UFUNCTION(BlueprintPure, Category = "Ember|Game")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Game")
 	bool IsWorldReady() const { return bWorldReady; }
 
 	/** Leaves the game for the main menu level. */
-	UFUNCTION(BlueprintCallable, Category = "Ember|Game")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Game")
 	void ReturnToMainMenu();
 
 	/** Fired once when control is handed to the player. */
@@ -59,18 +59,18 @@ private:
 	void OnWorldReady();
 
 	/** Safety net: control is handed over after this many seconds even if streaming never reports done. */
-	UPROPERTY(EditAnywhere, Category = "Game")
+	UPROPERTY(EditAnywhere, Category = "Emberlune|Game")
 	float MaxStreamingWaitSeconds = 20.f;
 
 	/** Move the player to StartLocation on a new game instead of using the PlayerStart. */
-	UPROPERTY(EditAnywhere, Category = "Game")
+	UPROPERTY(EditAnywhere, Category = "Emberlune|Game")
 	bool bUseStartLocation = false;
 
-	UPROPERTY(EditAnywhere, Category = "Game", meta = (EditCondition = "bUseStartLocation"))
+	UPROPERTY(EditAnywhere, Category = "Emberlune|Game", meta = (EditCondition = "bUseStartLocation"))
 	FVector StartLocation = FVector::ZeroVector;
 
 	/** Time of day of a new game. */
-	UPROPERTY(EditAnywhere, Category = "Game")
+	UPROPERTY(EditAnywhere, Category = "Emberlune|Game")
 	float NewGameHour = 8.f;
 
 	bool bWorldReady = false;

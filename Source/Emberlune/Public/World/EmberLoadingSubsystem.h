@@ -36,7 +36,7 @@ public:
 	/** Called when the new world is ready for the player. */
 	void HideLoadingScreen();
 
-	UFUNCTION(BlueprintPure, Category = "Ember|Loading")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Loading")
 	bool IsLoadingScreenShown() const { return bWantsLoadingScreen; }
 
 private:

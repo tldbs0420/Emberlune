@@ -15,10 +15,10 @@ struct FGameEvent
 {
 	GENERATED_BODY()
 
-	UPROPERTY(BlueprintReadWrite, Category = "Event")
+	UPROPERTY(BlueprintReadWrite, Category = "Emberlune|Event")
 	FGameplayTag EventTag;
 
-	UPROPERTY(BlueprintReadWrite, Category = "Event")
+	UPROPERTY(BlueprintReadWrite, Category = "Emberlune|Event")
 	FName TargetId;
 
 	/** Not exposed to Blueprint: weak pointers are not a Blueprint type. */
@@ -45,13 +45,13 @@ class UGameEventSubsystem : public UGameInstanceSubsystem
 
 public:
 	/** Delivers the event to listeners of its tag and of every parent tag. */
-	UFUNCTION(BlueprintCallable, Category = "Ember|Event")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Event")
 	void Publish(const FGameEvent& Event);
 
-	UFUNCTION(BlueprintCallable, Category = "Ember|Event")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Event")
 	void Subscribe(FGameplayTag Tag, const FGameEventListener& Delegate);
 
-	UFUNCTION(BlueprintCallable, Category = "Ember|Event")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Event")
 	void Unsubscribe(FGameplayTag Tag, const FGameEventListener& Delegate);
 
 private:

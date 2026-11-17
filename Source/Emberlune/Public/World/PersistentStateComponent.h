@@ -46,7 +46,7 @@ protected:
 
 private:
 	/** Unique per placed instance. Generated in the editor; must never change after shipping a save. */
-	UPROPERTY(VisibleAnywhere, Category = "Persistence")
+	UPROPERTY(VisibleAnywhere, Category = "Emberlune|Persistence")
 	FGuid PersistentId;
 
 	/** True once a stored state has been applied to the owner. */

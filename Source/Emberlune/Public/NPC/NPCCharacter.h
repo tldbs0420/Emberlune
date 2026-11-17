@@ -26,13 +26,13 @@ public:
 	/** True while talking with the player. */
 	void SetTalking(bool bOn) { bIsTalking = bOn; }
 
-	UFUNCTION(BlueprintPure, Category = "Ember|NPC")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|NPC")
 	bool IsTalking() const { return bIsTalking; }
 
 	/** True while taking part in an NPC-to-NPC conversation. */
 	void SetInAmbientConversation(bool bOn) { bInAmbientConversation = bOn; }
 
-	UFUNCTION(BlueprintPure, Category = "Ember|NPC")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|NPC")
 	bool IsInAmbientConversation() const { return bInAmbientConversation; }
 
 	FName GetNPCId() const { return NPCId; }
@@ -45,13 +45,13 @@ protected:
 
 private:
 	/** Key used by the schedule, dialogue, conversation and quest tables. */
-	UPROPERTY(EditAnywhere, Category = "NPC")
+	UPROPERTY(EditAnywhere, Category = "Emberlune|NPC")
 	FName NPCId;
 
-	UPROPERTY(EditAnywhere, Category = "NPC")
+	UPROPERTY(EditAnywhere, Category = "Emberlune|NPC")
 	FText DisplayName;
 
-	UPROPERTY(VisibleAnywhere, Category = "Components")
+	UPROPERTY(VisibleAnywhere, Category = "Emberlune|Components")
 	TObjectPtr<UNPCScheduleComponent> ScheduleComponent;
 
 	bool bIsTalking = false;

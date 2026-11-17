@@ -45,36 +45,36 @@ protected:
 	/** Records the current state in the world state. */
 	void CommitState();
 
-	UPROPERTY(VisibleAnywhere, Category = "Components")
+	UPROPERTY(VisibleAnywhere, Category = "Emberlune|Components")
 	TObjectPtr<USceneComponent> SceneRoot;
 
-	UPROPERTY(VisibleAnywhere, Category = "Components")
+	UPROPERTY(VisibleAnywhere, Category = "Emberlune|Components")
 	TObjectPtr<UPersistentStateComponent> StateComponent;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Interaction")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Emberlune|Interaction")
 	bool bIsActivated = false;
 
 	/** A one-shot object can be used only once; later attempts are refused. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Interaction")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Emberlune|Interaction")
 	bool bOneShot = false;
 
 	/** Event published after a successful interaction. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Interaction")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Emberlune|Interaction")
 	FGameplayTag EventTag;
 
 	/** TargetId of that event; quest objectives match on it. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Interaction")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Emberlune|Interaction")
 	FName TargetId;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Interaction")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Emberlune|Interaction")
 	FText InteractionPrompt;
 
 	/** Optional condition (see EmberConditions.h), e.g. "QuestActive:Q_Cave". */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Interaction")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Emberlune|Interaction")
 	FString RequiredCondition;
 
 	/** Shown when RequiredCondition fails. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Interaction")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Emberlune|Interaction")
 	FText ConditionFailedText;
 
 private:
@@ -101,17 +101,17 @@ protected:
 private:
 	void SetOpen(bool bInOpen, bool bInstant);
 
-	UPROPERTY(VisibleAnywhere, Category = "Components")
+	UPROPERTY(VisibleAnywhere, Category = "Emberlune|Components")
 	TObjectPtr<USceneComponent> Hinge;
 
-	UPROPERTY(VisibleAnywhere, Category = "Components")
+	UPROPERTY(VisibleAnywhere, Category = "Emberlune|Components")
 	TObjectPtr<UStaticMeshComponent> DoorMesh;
 
-	UPROPERTY(EditAnywhere, Category = "Door")
+	UPROPERTY(EditAnywhere, Category = "Emberlune|Door")
 	float OpenAngle = 90.f;
 
 	/** Degrees per second. */
-	UPROPERTY(EditAnywhere, Category = "Door")
+	UPROPERTY(EditAnywhere, Category = "Emberlune|Door")
 	float OpenSpeed = 180.f;
 
 	bool bOpen = false;
@@ -131,10 +131,10 @@ protected:
 	virtual void DoInteract(AActor* Interactor) override;
 
 private:
-	UPROPERTY(VisibleAnywhere, Category = "Components")
+	UPROPERTY(VisibleAnywhere, Category = "Emberlune|Components")
 	TObjectPtr<UStaticMeshComponent> ButtonMesh;
 
 	/** Objects that receive ReceiveActivation() when the button is used. */
-	UPROPERTY(EditInstanceOnly, Category = "Button")
+	UPROPERTY(EditInstanceOnly, Category = "Emberlune|Button")
 	TArray<TObjectPtr<AActor>> LinkedTargets;
 };

@@ -18,14 +18,14 @@ public:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 	/** Switches to the next mode. Pressing again during a blend simply retargets it: the last input wins. */
-	UFUNCTION(BlueprintCallable, Category = "Ember|Camera")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Camera")
 	void ToggleMode();
 
 	/** bInstant skips the blend (used when restoring a save). */
-	UFUNCTION(BlueprintCallable, Category = "Ember|Camera")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Camera")
 	void SetModeById(ECameraModeId ModeId, bool bInstant);
 
-	UFUNCTION(BlueprintPure, Category = "Ember|Camera")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Camera")
 	ECameraModeId GetCurrentModeId() const;
 
 protected:
@@ -34,10 +34,10 @@ protected:
 private:
 	void SwitchTo(int32 ModeIndex, bool bInstant);
 
-	UPROPERTY(VisibleAnywhere, Instanced, Category = "Camera")
+	UPROPERTY(VisibleAnywhere, Instanced, Category = "Emberlune|Camera")
 	TObjectPtr<UThirdPersonCameraMode> ThirdPersonMode;
 
-	UPROPERTY(VisibleAnywhere, Instanced, Category = "Camera")
+	UPROPERTY(VisibleAnywhere, Instanced, Category = "Emberlune|Camera")
 	TObjectPtr<UFirstPersonCameraMode> FirstPersonMode;
 
 	UPROPERTY(Transient)
@@ -47,7 +47,7 @@ private:
 	TScriptInterface<ICameraMode> CurrentMode;
 
 	/** Seconds to blend from one mode to the next. */
-	UPROPERTY(EditAnywhere, Category = "Camera")
+	UPROPERTY(EditAnywhere, Category = "Emberlune|Camera")
 	float BlendTime = 0.35f;
 
 	int32 CurrentModeIndex = INDEX_NONE;

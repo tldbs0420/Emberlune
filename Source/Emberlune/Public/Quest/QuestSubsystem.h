@@ -20,16 +20,16 @@ struct FQuestObjectiveView
 {
 	GENERATED_BODY()
 
-	UPROPERTY(BlueprintReadOnly, Category = "Quest")
+	UPROPERTY(BlueprintReadOnly, Category = "Emberlune|Quest")
 	FText Description;
 
-	UPROPERTY(BlueprintReadOnly, Category = "Quest")
+	UPROPERTY(BlueprintReadOnly, Category = "Emberlune|Quest")
 	int32 CurrentCount = 0;
 
-	UPROPERTY(BlueprintReadOnly, Category = "Quest")
+	UPROPERTY(BlueprintReadOnly, Category = "Emberlune|Quest")
 	int32 RequiredCount = 1;
 
-	UPROPERTY(BlueprintReadOnly, Category = "Quest")
+	UPROPERTY(BlueprintReadOnly, Category = "Emberlune|Quest")
 	bool bCompleted = false;
 };
 
@@ -44,40 +44,40 @@ public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 
 	/** Adds the quest to the active list. False when unknown, already active or already completed. */
-	UFUNCTION(BlueprintCallable, Category = "Ember|Quest")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Quest")
 	bool AcceptQuest(FName QuestId);
 
 	/** Completes the quest when all objectives are done. Repeating a completed report changes nothing. */
-	UFUNCTION(BlueprintCallable, Category = "Ember|Quest")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Quest")
 	EQuestResult TryComplete(FName QuestId);
 
-	UFUNCTION(BlueprintPure, Category = "Ember|Quest")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Quest")
 	bool IsQuestActive(FName QuestId) const;
 
-	UFUNCTION(BlueprintPure, Category = "Ember|Quest")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Quest")
 	bool IsQuestCompleted(FName QuestId) const;
 
-	UFUNCTION(BlueprintPure, Category = "Ember|Quest")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Quest")
 	bool AreObjectivesDone(FName QuestId) const;
 
-	UFUNCTION(BlueprintPure, Category = "Ember|Quest")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Quest")
 	TArray<FName> GetActiveQuestIds() const;
 
-	UFUNCTION(BlueprintPure, Category = "Ember|Quest")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Quest")
 	TArray<FName> GetCompletedQuestIds() const;
 
 	/** Content definition of a quest (title, description, ...). */
-	UFUNCTION(BlueprintPure, Category = "Ember|Quest")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Quest")
 	bool GetQuestRow(FName QuestId, FQuestRow& OutRow) const;
 
 	/** Current progress of an active quest's objectives. */
-	UFUNCTION(BlueprintPure, Category = "Ember|Quest")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Quest")
 	TArray<FQuestObjectiveView> GetObjectiveViews(FName QuestId) const;
 
 	/** Forgets everything (new game). */
 	void ResetAll();
 
-	UPROPERTY(BlueprintAssignable, Category = "Ember|Quest")
+	UPROPERTY(BlueprintAssignable, Category = "Emberlune|Quest")
 	FOnQuestUpdated OnQuestUpdated;
 
 	//~ ISaveParticipant

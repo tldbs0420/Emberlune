@@ -28,27 +28,27 @@ class AEmberPlayerController : public APlayerController
 
 public:
 	/** Locks/unlocks gameplay input for the generic reason. */
-	UFUNCTION(BlueprintCallable, Category = "Ember|Input")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Input")
 	void SetInputLocked(bool bLocked);
 
 	/** Each system locks with its own reason, so one system unlocking never cancels another's lock. */
 	void SetInputLockedFor(FName Reason, bool bLocked);
 
-	UFUNCTION(BlueprintPure, Category = "Ember|Input")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Input")
 	bool IsInputLocked() const { return bInputLocked; }
 
 	/** Called by the UI manager when the first screen opens / the last screen closes. */
 	void SetUIOpen(bool bOpen);
 
 	/** Requests coming from UI screens (View -> Controller). New game / continue live in the main menu level. */
-	UFUNCTION(BlueprintCallable, Category = "Ember|Game")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Game")
 	void RequestReturnToMainMenu();
 
 	/** Quick load inside the running game. */
-	UFUNCTION(BlueprintCallable, Category = "Ember|Game")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Game")
 	void RequestContinue();
 
-	UFUNCTION(BlueprintCallable, Category = "Ember|Game")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Game")
 	void RequestSave();
 
 protected:
@@ -81,41 +81,41 @@ private:
 
 	AEmberCharacter* GetEmberCharacter() const;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	UPROPERTY(EditDefaultsOnly, Category = "Emberlune|Input")
 	TObjectPtr<UInputMappingContext> InputMappingContext;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	UPROPERTY(EditDefaultsOnly, Category = "Emberlune|Input")
 	TObjectPtr<UInputAction> MoveAction;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	UPROPERTY(EditDefaultsOnly, Category = "Emberlune|Input")
 	TObjectPtr<UInputAction> LookAction;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	UPROPERTY(EditDefaultsOnly, Category = "Emberlune|Input")
 	TObjectPtr<UInputAction> JumpAction;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	UPROPERTY(EditDefaultsOnly, Category = "Emberlune|Input")
 	TObjectPtr<UInputAction> SprintAction;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	UPROPERTY(EditDefaultsOnly, Category = "Emberlune|Input")
 	TObjectPtr<UInputAction> InteractAction;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	UPROPERTY(EditDefaultsOnly, Category = "Emberlune|Input")
 	TObjectPtr<UInputAction> ToggleViewAction;
 
 	/** Opens the menu, or goes back / closes the top screen when one is open. */
-	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	UPROPERTY(EditDefaultsOnly, Category = "Emberlune|Input")
 	TObjectPtr<UInputAction> MenuAction;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	UPROPERTY(EditDefaultsOnly, Category = "Emberlune|Input")
 	TObjectPtr<UInputAction> QuestLogAction;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	UPROPERTY(EditDefaultsOnly, Category = "Emberlune|Input")
 	TObjectPtr<UInputAction> InventoryAction;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	UPROPERTY(EditDefaultsOnly, Category = "Emberlune|Input")
 	TObjectPtr<UInputAction> QuickSaveAction;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	UPROPERTY(EditDefaultsOnly, Category = "Emberlune|Input")
 	TObjectPtr<UInputAction> QuickLoadAction;
 
 	bool bInputLocked = false;
