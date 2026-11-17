@@ -9,6 +9,7 @@
 
 class UEmberCameraComponent;
 class UInteractionComponent;
+class UNavigationInvokerComponent;
 
 UENUM(BlueprintType)
 enum class EEmberMovementState : uint8
@@ -58,6 +59,10 @@ private:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Emberlune|Components", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UInteractionComponent> InteractionComponent;
+
+	/** Navmesh is generated around the player so NPCs and monsters near them can path. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Emberlune|Components", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UNavigationInvokerComponent> NavigationInvoker;
 
 	UPROPERTY(EditAnywhere, Category = "Emberlune|Movement")
 	float WalkSpeed = 300.f;

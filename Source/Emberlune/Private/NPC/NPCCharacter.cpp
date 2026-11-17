@@ -2,6 +2,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "NavigationInvokerComponent.h"
 #include "Dialogue/AmbientConversationSubsystem.h"
 #include "Dialogue/DialogueSubsystem.h"
 #include "NPC/NPCAIController.h"
@@ -25,6 +26,10 @@ ANPCCharacter::ANPCCharacter()
 	MoveComp->MaxWalkSpeed = 150.f;
 
 	ScheduleComponent = CreateDefaultSubobject<UNPCScheduleComponent>(TEXT("ScheduleComponent"));
+
+	// Each loaded NPC builds the navmesh it walks on (radius in cm: build within 60 m, drop beyond 80 m).
+	NavigationInvoker = CreateDefaultSubobject<UNavigationInvokerComponent>(TEXT("NavigationInvoker"));
+	NavigationInvoker->SetGenerationRadii(6000.f, 8000.f);
 
 	DisplayName = LOCTEXT("DefaultName", "Villager");
 }

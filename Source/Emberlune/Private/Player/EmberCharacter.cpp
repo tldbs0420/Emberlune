@@ -3,6 +3,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Controller.h"
 #include "Interaction/InteractionComponent.h"
+#include "NavigationInvokerComponent.h"
 #include "Player/EmberCameraComponent.h"
 
 AEmberCharacter::AEmberCharacter()
@@ -31,6 +32,10 @@ AEmberCharacter::AEmberCharacter()
 	CameraComponent->SetupAttachment(RootComponent);
 
 	InteractionComponent = CreateDefaultSubobject<UInteractionComponent>(TEXT("InteractionComponent"));
+
+	// Radius in cm: build within 60 m of the player, drop beyond 80 m.
+	NavigationInvoker = CreateDefaultSubobject<UNavigationInvokerComponent>(TEXT("NavigationInvoker"));
+	NavigationInvoker->SetGenerationRadii(6000.f, 8000.f);
 }
 
 void AEmberCharacter::BeginPlay()

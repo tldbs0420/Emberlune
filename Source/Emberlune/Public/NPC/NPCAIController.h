@@ -45,7 +45,12 @@ protected:
 
 private:
 	void MoveToScheduleTarget();
-	void ScheduleRetry();
+
+	/** Destination on the navmesh, or a step towards it when its area has no navmesh yet. */
+	bool FindMoveGoal(FVector& OutGoal) const;
+
+	/** Calls MoveToScheduleTarget after Delay seconds (RetryDelay when negative). */
+	void ScheduleRetry(float Delay = -1.f);
 
 	/** BT_NPC. Its blackboard asset must contain the keys listed above. */
 	UPROPERTY(EditDefaultsOnly, Category = "Emberlune|AI")
@@ -57,6 +62,14 @@ private:
 	/** Seconds to wait before trying again when no path is found. */
 	UPROPERTY(EditDefaultsOnly, Category = "Emberlune|AI")
 	float RetryDelay = 3.f;
+
+	/** Length of one step towards a destination that has no navmesh yet (cm; keep below the invoker radius). */
+	UPROPERTY(EditDefaultsOnly, Category = "Emberlune|AI")
+	float WaypointStepDistance = 4000.f;
+
+	/** Pause at the end of a partial path so the navmesh ahead can be generated (invokers). */
+	UPROPERTY(EditDefaultsOnly, Category = "Emberlune|AI")
+	float PartialPathContinueDelay = 0.5f;
 
 	FVector ScheduleLocation = FVector::ZeroVector;
 	FName ScheduleActivity;

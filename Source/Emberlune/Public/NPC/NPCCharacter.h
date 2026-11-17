@@ -9,6 +9,7 @@
 #include "NPCCharacter.generated.h"
 
 class UNPCScheduleComponent;
+class UNavigationInvokerComponent;
 
 UCLASS()
 class ANPCCharacter : public ACharacter, public IInteractable
@@ -53,6 +54,10 @@ private:
 
 	UPROPERTY(VisibleAnywhere, Category = "Emberlune|Components")
 	TObjectPtr<UNPCScheduleComponent> ScheduleComponent;
+
+	/** Navmesh is generated only around invokers (Project Settings > Navigation System). */
+	UPROPERTY(VisibleAnywhere, Category = "Emberlune|Components")
+	TObjectPtr<UNavigationInvokerComponent> NavigationInvoker;
 
 	bool bIsTalking = false;
 	bool bInAmbientConversation = false;
