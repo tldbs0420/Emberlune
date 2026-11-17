@@ -27,35 +27,41 @@ public:
 	virtual TStatId GetStatId() const override;
 
 	/** Jumps to a time (load / debug) and notifies subscribers so lighting and schedules follow. */
-	UFUNCTION(BlueprintCallable, Category = "Ember|Time")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Time")
 	void SetTime(float Hour, int32 InDay);
 
-	UFUNCTION(BlueprintCallable, Category = "Ember|Time")
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Time")
 	void SetTimeScale(float InTimeScale) { TimeScale = FMath::Max(0.f, InTimeScale); }
 
-	UFUNCTION(BlueprintCallable, Category = "Ember|Time")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Time")
+	float GetTimeScale() const { return TimeScale; }
+
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Time")
+	bool IsPaused() const { return bPaused; }
+
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Time")
 	void SetPaused(bool bInPaused) { bPaused = bInPaused; }
 
-	UFUNCTION(BlueprintPure, Category = "Ember|Time")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Time")
 	float GetCurrentHour() const { return CurrentHour; }
 
-	UFUNCTION(BlueprintPure, Category = "Ember|Time")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Time")
 	int32 GetDay() const { return Day; }
 
-	UFUNCTION(BlueprintPure, Category = "Ember|Time")
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Time")
 	EDayPhase GetDayPhase() const { return Phase; }
 
 	/** True when Hour is in [Start, End). Start > End wraps over midnight. */
 	static bool IsHourInRange(float Hour, float Start, float End);
 
 	/** Fired once per in-game hour, never per frame. */
-	UPROPERTY(BlueprintAssignable, Category = "Ember|Time")
+	UPROPERTY(BlueprintAssignable, Category = "Emberlune|Time")
 	FOnHourChanged OnHourChanged;
 
-	UPROPERTY(BlueprintAssignable, Category = "Ember|Time")
+	UPROPERTY(BlueprintAssignable, Category = "Emberlune|Time")
 	FOnDayPhaseChanged OnDayPhaseChanged;
 
-	UPROPERTY(BlueprintAssignable, Category = "Ember|Time")
+	UPROPERTY(BlueprintAssignable, Category = "Emberlune|Time")
 	FOnDayChanged OnDayChanged;
 
 	//~ ISaveParticipant
@@ -70,7 +76,7 @@ private:
 
 	int32 Day = 1;
 
-	/** In-game seconds per real second. 120 = one in-game hour every 30 real seconds. */
+	/** In-game seconds per real second. Defaults come from Project Settings > Game > Emberlune > Time. */
 	float TimeScale = 120.f;
 
 	float DayStartHour = 6.f;
