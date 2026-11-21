@@ -1,2 +1,14 @@
 ﻿---,Participants,Conditions,MaxParticipantDistance
 C_Elder_Smith_Evening,Elder; Smith,HourBetween:18-20,500
+C_Elder_Villager_Day,Elder; Villager,Phase:Day,600
+C_Merchant_Villager_Day,Merchant; Villager,Phase:Day,600
+C_Merchant_Smith_Noon,Merchant; Smith,HourBetween:11-14,600
+C_Guard2_Guard3_Day,Guard2; Guard3,HourBetween:6-14,600
+C_Elder_Guard2_Day,Elder; Guard2,Phase:Day,600
+C_Villager_Smith_Evening,Villager; Smith,HourBetween:18-20,600
+C_Merchant_Guard3_Day,Merchant; Guard3,HourBetween:7-14,600
+C_Elder_Merchant_Day,Elder; Merchant,Phase:Day,600
+C_Villager_Guard2_Day,Villager; Guard2,Phase:Day,600
+C_Elder_Guard_Evening,Elder; Guard,HourBetween:18-20,600
+C_Elder_Villager_Night,Elder; Villager,HourBetween:20-22,500
+C_Smith_Merchant_Night,Smith; Merchant,HourBetween:22-23,600

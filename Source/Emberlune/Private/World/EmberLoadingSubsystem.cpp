@@ -13,7 +13,7 @@
 
 namespace
 {
-	/** Above every other viewport widget, including the UI layout. */
+	/** UI 레이아웃을 포함한 모든 뷰포트 위젯보다 위. */
 	constexpr int32 LoadingScreenZOrder = 10000;
 }
 
@@ -48,8 +48,8 @@ void UEmberLoadingSubsystem::TravelTo(const TSoftObjectPtr<UWorld>& Map)
 
 	ShowLoadingScreen();
 
-	// OpenLevel would start the blocking load in the very same frame, before the screen is ever drawn.
-	// Wait a few frames so the loading screen is on screen when the game thread stops.
+	// OpenLevel은 같은 프레임에 블로킹 로드를 시작해서 화면이 한 번도 그려지지 않음.
+	// 몇 프레임 기다려서 게임 스레드가 멈출 때 로딩 화면이 떠 있게 함.
 	PendingMap = Map;
 	FramesBeforeTravel = 3;
 	if (!TravelTickerHandle.IsValid())
@@ -68,8 +68,8 @@ bool UEmberLoadingSubsystem::TickPendingTravel(float DeltaTime)
 
 	TravelTickerHandle.Reset();
 
-	// Seamless travel loads the new map asynchronously while the current world keeps running,
-	// so the loading screen stays animated. The world is swapped only when the load is done.
+	// Seamless Travel은 현재 월드를 계속 돌리면서 새 맵을 비동기로 로드하므로
+	// 로딩 화면 애니메이션이 멈추지 않음. 월드는 로드가 끝났을 때만 교체됨.
 	UWorld* World = GetGameInstance()->GetWorld();
 	if (World && !World->IsInSeamlessTravel())
 	{
@@ -88,15 +88,15 @@ void UEmberLoadingSubsystem::ShowLoadingScreen()
 {
 	if (HideTickerHandle.IsValid())
 	{
-		// Shown again before a delayed hide happened: keep the current screen.
+		// 지연된 숨기기 전에 다시 표시됨: 현재 화면을 유지함.
 		FTSTicker::GetCoreTicker().RemoveTicker(HideTickerHandle);
 		HideTickerHandle.Reset();
 	}
 
 	if (!bWantsLoadingScreen)
 	{
-		// A fresh widget per loading run, so its Construct picks a new tip. The same instance is
-		// then kept through the map change (movie player -> viewport) until HideLoadingScreen().
+		// 로딩할 때마다 새 위젯을 만들어 Construct에서 새 팁을 고르게 함. 같은 인스턴스를
+		// 맵 전환 동안(무비 플레이어 -> 뷰포트) HideLoadingScreen()까지 유지함.
 		RemoveFromViewport();
 		LoadingWidget = nullptr;
 		ShownTime = FPlatformTime::Seconds();
@@ -132,12 +132,12 @@ bool UEmberLoadingSubsystem::TickPendingHide(float DeltaTime)
 
 void UEmberLoadingSubsystem::HandlePreLoadMap(const FString& MapName)
 {
-	// The engine clears viewport widgets during LoadMap; ours is put back in HandlePostLoadMap.
+	// 엔진이 LoadMap 중에 뷰포트 위젯을 지우므로 HandlePostLoadMap에서 다시 넣음.
 	ViewportContent.Reset();
 
 	if (!bWantsLoadingScreen || GIsEditor || IsRunningDedicatedServer())
 	{
-		// PIE does not run the movie player; the viewport widget covers the rest of the load there.
+		// PIE는 무비 플레이어를 돌리지 않음. 거기서는 뷰포트 위젯이 나머지 로드 동안 화면을 가림.
 		return;
 	}
 
@@ -157,7 +157,7 @@ void UEmberLoadingSubsystem::HandlePreLoadMap(const FString& MapName)
 
 void UEmberLoadingSubsystem::HandlePostLoadMap(UWorld* LoadedWorld)
 {
-	// The map is in memory, but its cells and the save are not applied yet: keep covering the screen.
+	// 맵은 메모리에 올라왔지만 셀과 저장 데이터는 아직 적용 전: 화면을 계속 가림.
 	if (bWantsLoadingScreen)
 	{
 		AddToViewport();
@@ -171,7 +171,7 @@ UUserWidget* UEmberLoadingSubsystem::GetLoadingWidget()
 		const TSubclassOf<UUserWidget> WidgetClass = UEmberDataSettings::Get()->LoadingScreenClass.LoadSynchronous();
 		if (WidgetClass)
 		{
-			// Owned by the GameInstance so it survives the map change.
+			// GameInstance가 소유하므로 맵이 바뀌어도 살아남음.
 			LoadingWidget = CreateWidget<UUserWidget>(GetGameInstance(), WidgetClass);
 		}
 	}

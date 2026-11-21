@@ -1,4 +1,4 @@
-// Emberlune - Gameplay layer. Owns the camera modes, switches between them and blends the view.
+// Emberlune - Gameplay 계층. 카메라 모드를 소유하고, 모드 사이를 전환하며 시점을 블렌드함.
 
 #pragma once
 
@@ -17,11 +17,11 @@ public:
 
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
-	/** Switches to the next mode. Pressing again during a blend simply retargets it: the last input wins. */
+	/** 다음 모드로 전환함. 블렌드 중에 다시 누르면 목표만 바뀜: 마지막 입력이 이김. */
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|Camera")
 	void ToggleMode();
 
-	/** bInstant skips the blend (used when restoring a save). */
+	/** bInstant면 블렌드를 건너뜀 (저장 복원 시 사용). */
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|Camera")
 	void SetModeById(ECameraModeId ModeId, bool bInstant);
 
@@ -46,7 +46,7 @@ private:
 	UPROPERTY(Transient)
 	TScriptInterface<ICameraMode> CurrentMode;
 
-	/** Seconds to blend from one mode to the next. */
+	/** 한 모드에서 다음 모드로 블렌드하는 초. */
 	UPROPERTY(EditAnywhere, Category = "Emberlune|Camera")
 	float BlendTime = 0.35f;
 
@@ -54,7 +54,7 @@ private:
 	bool bIsBlending = false;
 	float BlendAlpha = 1.f;
 
-	/** View at the moment the blend started / view applied last frame. */
+	/** 블렌드를 시작한 순간의 시점 / 지난 프레임에 적용한 시점. */
 	FEmberCameraView BlendFrom;
 	FEmberCameraView LastView;
 	bool bHasLastView = false;

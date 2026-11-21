@@ -10,12 +10,12 @@ void UGameEventSubsystem::Publish(const FGameEvent& Event)
 	}
 
 #if !UE_BUILD_SHIPPING
-	// Development builds log every event so the Blackboard-style flow can be traced.
+	// 개발 빌드에서는 모든 이벤트를 로그로 남겨 Blackboard식 흐름을 추적할 수 있게 함.
 	UE_LOG(LogEmberlune, Log, TEXT("[GameEvent] %s Target=%s Instigator=%s"),
 		*Event.EventTag.ToString(), *Event.TargetId.ToString(), *GetNameSafe(Event.Instigator.Get()));
 #endif
 
-	// GetGameplayTagParents contains the tag itself plus all of its parents.
+	// GetGameplayTagParents에는 태그 자신과 모든 상위 태그가 들어 있음.
 	TArray<FGameplayTag> Tags;
 	Event.EventTag.GetGameplayTagParents().GetGameplayTagArray(Tags);
 
@@ -23,7 +23,7 @@ void UGameEventSubsystem::Publish(const FGameEvent& Event)
 	{
 		if (const FOnGameEvent* Found = Listeners.Find(Tag))
 		{
-			// Copy: a listener may subscribe/unsubscribe while being notified.
+			// 복사본 사용: 알림을 받는 도중 구독/해제할 수 있음.
 			FOnGameEvent Copy = *Found;
 			Copy.Broadcast(Event);
 		}

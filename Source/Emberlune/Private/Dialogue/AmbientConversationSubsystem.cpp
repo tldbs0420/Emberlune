@@ -24,6 +24,8 @@ void UAmbientConversationSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 
 	LoadContent();
 
+	InWorld.GetTimerManager().SetTimer(SubtitleRangeTimer, this, &UAmbientConversationSubsystem::CheckSubtitleRange, 0.5f, true);
+
 	if (Conversations.Num() > 0)
 	{
 		InWorld.GetTimerManager().SetTimer(ScanTimer, this, &UAmbientConversationSubsystem::ScanConversations, ScanInterval, true);
@@ -40,7 +42,7 @@ void UAmbientConversationSubsystem::LoadContent()
 	const UDataTable* LineTable = Settings->ConversationLineTable.LoadSynchronous();
 	if (!ConversationTable || !LineTable)
 	{
-		// Optional content: a world without NPC-to-NPC conversations is valid.
+		// 선택 콘텐츠: NPC 간 대화가 없는 월드도 정상.
 		return;
 	}
 
@@ -101,6 +103,7 @@ void UAmbientConversationSubsystem::Deinitialize()
 	if (const UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(ScanTimer);
+		World->GetTimerManager().ClearTimer(SubtitleRangeTimer);
 		for (FActiveConversation& Conversation : Active)
 		{
 			World->GetTimerManager().ClearTimer(Conversation.LineTimer);
@@ -113,7 +116,7 @@ void UAmbientConversationSubsystem::Deinitialize()
 	Super::Deinitialize();
 }
 
-// ---------------------------------------------------------------- NPC registry
+// ---------------------------------------------------------------- NPC 등록
 
 void UAmbientConversationSubsystem::RegisterNPC(ANPCCharacter* NPC)
 {
@@ -145,7 +148,7 @@ ANPCCharacter* UAmbientConversationSubsystem::FindNPC(FName NPCId) const
 	return Found ? Found->Get() : nullptr;
 }
 
-// ---------------------------------------------------------------- Flow
+// ---------------------------------------------------------------- 진행
 
 FActiveConversation* UAmbientConversationSubsystem::FindActive(FName ConversationId)
 {
@@ -153,6 +156,17 @@ FActiveConversation* UAmbientConversationSubsystem::FindActive(FName Conversatio
 	{
 		return Conversation.ConversationId == ConversationId;
 	});
+}
+
+void UAmbientConversationSubsystem::SayLine(ANPCCharacter* Speaker, const FText& Line)
+{
+	if (!IsValid(Speaker) || Line.IsEmpty() || Speaker->IsInAmbientConversation())
+	{
+		return;
+	}
+
+	const float Duration = FMath::Clamp(Line.ToString().Len() * 0.07f, 2.f, 7.f);
+	ShowHeardLine(Speaker, Line, Duration);
 }
 
 bool UAmbientConversationSubsystem::IsPlayerWithin(const FVector& Location, float Range) const
@@ -199,7 +213,7 @@ bool UAmbientConversationSubsystem::TryStart(FName ConversationId)
 		return false;
 	}
 
-	// Every participant must be loaded, free and close to the others.
+	// 모든 참가자가 로드되어 있고, 비어 있고, 서로 가까워야 함.
 	TArray<ANPCCharacter*> Participants;
 	for (const FName& NPCId : Def.ParticipantIds)
 	{
@@ -254,7 +268,7 @@ void UAmbientConversationSubsystem::AdvanceLine(FName ConversationId)
 		return;
 	}
 
-	// A participant was unloaded.
+	// 참가자가 언로드됨.
 	for (const TWeakObjectPtr<ANPCCharacter>& Participant : Conversation->Participants)
 	{
 		if (!Participant.IsValid())
@@ -271,7 +285,7 @@ void UAmbientConversationSubsystem::AdvanceLine(FName ConversationId)
 		return;
 	}
 
-	// Lines name their speaker by NPCId (checked against the participants at load).
+	// 대사는 화자를 NPCId로 지정함 (로드 시 참가자인지 검사).
 	const FAmbientLineDef& Line = Conversation->Lines[Conversation->LineIndex];
 	int32 SpeakerIndex = Conversation->Participants.IndexOfByPredicate([&Line](const TWeakObjectPtr<ANPCCharacter>& Participant)
 	{
@@ -280,7 +294,7 @@ void UAmbientConversationSubsystem::AdvanceLine(FName ConversationId)
 	SpeakerIndex = FMath::Max(SpeakerIndex, 0);
 	ANPCCharacter* Speaker = Conversation->Participants[SpeakerIndex].Get();
 
-	// Listeners look at the speaker; the speaker looks at the first other participant.
+	// 듣는 쪽은 화자를 보고, 화자는 첫 번째 다른 참가자를 봄.
 	for (int32 Index = 0; Index < Conversation->Participants.Num(); ++Index)
 	{
 		ANPCCharacter* NPC = Conversation->Participants[Index].Get();
@@ -308,11 +322,8 @@ void UAmbientConversationSubsystem::AdvanceLine(FName ConversationId)
 		FTimerDelegate::CreateUObject(this, &UAmbientConversationSubsystem::AdvanceLine, ConversationId), Duration, false);
 	Conversation->LineTimer = Handle;
 
-	// The subtitle names the speaker and is only shown when the player is near enough to overhear.
-	if (IsPlayerWithin(Speaker->GetActorLocation(), SubtitleRange))
-	{
-		OnSubtitle.Broadcast(Speaker->GetDisplayName(), Line.Text, Duration);
-	}
+	// 자막은 화자 이름을 붙이고, 플레이어가 엿들을 만큼 가까울 때만 보임.
+	ShowHeardLine(Speaker, Line.Text, Duration);
 }
 
 void UAmbientConversationSubsystem::Interrupt(ANPCCharacter* NPC)
@@ -343,7 +354,7 @@ void UAmbientConversationSubsystem::EndConversation(FName ConversationId, bool b
 		return;
 	}
 
-	// Take it off the list first: participation is released exactly once.
+	// 목록에서 먼저 빼서 참가자 해제가 정확히 한 번만 일어나게 함.
 	FActiveConversation Conversation = Active[Index];
 	Active.RemoveAt(Index);
 
@@ -366,7 +377,7 @@ void UAmbientConversationSubsystem::EndConversation(FName ConversationId, bool b
 
 		NPC->SetInAmbientConversation(false);
 
-		// Back to the schedule.
+		// 일정으로 복귀.
 		if (ANPCAIController* AI = Cast<ANPCAIController>(NPC->GetController()))
 		{
 			AI->FocusOn(nullptr);
@@ -375,7 +386,7 @@ void UAmbientConversationSubsystem::EndConversation(FName ConversationId, bool b
 		NPC->GetSchedule()->ApplyCurrentSchedule();
 	}
 
-	// Clean up stale reservations of NPCs that no longer exist.
+	// 더 이상 존재하지 않는 NPC의 예약을 정리.
 	for (auto It = ReservedNPCs.CreateIterator(); It; ++It)
 	{
 		if (!It->IsValid())
@@ -384,5 +395,63 @@ void UAmbientConversationSubsystem::EndConversation(FName ConversationId, bool b
 		}
 	}
 
+	if (Conversation.Participants.Contains(SubtitleSpeaker))
+	{
+		ClearSubtitle();
+	}
+}
+
+double UAmbientConversationSubsystem::DistanceToPlayer(const AActor* Actor) const
+{
+	const UWorld* World = GetWorld();
+	const APlayerController* PlayerController = World ? World->GetFirstPlayerController() : nullptr;
+	const APawn* PlayerPawn = PlayerController ? PlayerController->GetPawn() : nullptr;
+	return (PlayerPawn && Actor) ? FVector::Dist(PlayerPawn->GetActorLocation(), Actor->GetActorLocation()) : TNumericLimits<double>::Max();
+}
+
+void UAmbientConversationSubsystem::ShowHeardLine(ANPCCharacter* Speaker, const FText& Line, float Duration)
+{
+	const UWorld* World = GetWorld();
+	const double HearingRange = UEmberDataSettings::Get()->HearingRange;
+	const double Distance = DistanceToPlayer(Speaker);
+	if (!World || Distance > HearingRange)
+	{
+		return;
+	}
+
+	// 아직 표시 중인 다른 화자가 더 가까우면 플레이어에게는 그쪽이 들림.
+	const ANPCCharacter* Current = SubtitleSpeaker.Get();
+	if (Current && Current != Speaker && World->GetTimeSeconds() < SubtitleEndTime)
+	{
+		const double CurrentDistance = DistanceToPlayer(Current);
+		if (CurrentDistance <= HearingRange && CurrentDistance < Distance)
+		{
+			return;
+		}
+	}
+
+	SubtitleSpeaker = Speaker;
+	SubtitleEndTime = World->GetTimeSeconds() + Duration;
+	OnSubtitle.Broadcast(Speaker->GetDisplayName(), Line, Duration);
+}
+
+void UAmbientConversationSubsystem::CheckSubtitleRange()
+{
+	const UWorld* World = GetWorld();
+	if (!World || !SubtitleSpeaker.IsValid() || World->GetTimeSeconds() >= SubtitleEndTime)
+	{
+		return;
+	}
+
+	if (DistanceToPlayer(SubtitleSpeaker.Get()) > UEmberDataSettings::Get()->HearingRange)
+	{
+		ClearSubtitle();
+	}
+}
+
+void UAmbientConversationSubsystem::ClearSubtitle()
+{
+	SubtitleSpeaker.Reset();
+	SubtitleEndTime = 0.0;
 	OnSubtitleCleared.Broadcast();
 }

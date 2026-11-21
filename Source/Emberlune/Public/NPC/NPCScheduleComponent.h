@@ -1,5 +1,5 @@
-// Emberlune - Gameplay layer. Knowledge source of the NPC blackboard: picks the schedule row for the
-// current world time and writes the destination/activity. Subscribes to the world time (Observer).
+// Emberlune - Gameplay 계층. NPC 블랙보드의 지식 소스: 현재 월드 시간에 맞는 일정 행을 골라
+// 목적지/활동을 씀. 월드 시간을 구독함 (Observer).
 
 #pragma once
 
@@ -18,8 +18,8 @@ class UNPCScheduleComponent : public UActorComponent
 public:
 	UNPCScheduleComponent();
 
-	/** Selects the entry for the current time and hands it to the AI controller.
-	 *  Called on every hour change, after a conversation, on region re-entry and after loading. */
+	/** 현재 시각에 맞는 항목을 골라 AI 컨트롤러에 넘김.
+	 *  시간이 바뀔 때마다, 대화 후, 영역 재진입 시, 불러온 뒤에 호출됨. */
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|NPC")
 	void ApplyCurrentSchedule();
 
@@ -36,7 +36,7 @@ private:
 
 	bool FindEntry(FName NPCId, float Hour, FNPCScheduleRow& OutEntry) const;
 
-	/** DT_NPCSchedule. Falls back to the table in the project settings when empty. */
+	/** DT_NPCSchedule. 비어 있으면 프로젝트 설정의 표를 씀. */
 	UPROPERTY(EditAnywhere, Category = "Emberlune|Schedule")
 	TObjectPtr<UDataTable> ScheduleTable;
 

@@ -28,12 +28,12 @@ public class Emberlune : ModuleRules
 
 		PrivateDependencyModuleNames.AddRange(new string[] {  });
 
-		// Uncomment if you are using Slate UI
+		// Slate UI를 쓸 때 주석 해제
 		// PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore" });
 		
-		// Uncomment if you are using online features
+		// 온라인 기능을 쓸 때 주석 해제
 		// PrivateDependencyModuleNames.Add("OnlineSubsystem");
 
-		// To include OnlineSubsystemSteam, add it to the plugins section in your uproject file with the Enabled attribute set to true
+		// OnlineSubsystemSteam을 쓰려면 uproject의 plugins 항목에 Enabled = true로 추가
 	}
 }

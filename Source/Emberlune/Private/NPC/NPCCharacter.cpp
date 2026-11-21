@@ -3,6 +3,13 @@
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "NavigationInvokerComponent.h"
+#include "Animation/AnimInstance.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/DataTable.h"
+#include "Engine/SkeletalMesh.h"
+#include "Emberlune.h"
+#include "Core/EmberDataSettings.h"
+#include "Data/EmberDataRows.h"
 #include "Dialogue/AmbientConversationSubsystem.h"
 #include "Dialogue/DialogueSubsystem.h"
 #include "NPC/NPCAIController.h"
@@ -17,7 +24,7 @@ ANPCCharacter::ANPCCharacter()
 	AIControllerClass = ANPCAIController::StaticClass();
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
 
-	// Turn smoothly toward the path direction, or toward the focus actor while talking.
+	// 경로 방향으로, 대화 중에는 포커스 액터 쪽으로 부드럽게 돌아섬.
 	bUseControllerRotationYaw = false;
 	UCharacterMovementComponent* MoveComp = GetCharacterMovement();
 	MoveComp->bOrientRotationToMovement = false;
@@ -27,16 +34,62 @@ ANPCCharacter::ANPCCharacter()
 
 	ScheduleComponent = CreateDefaultSubobject<UNPCScheduleComponent>(TEXT("ScheduleComponent"));
 
-	// Each loaded NPC builds the navmesh it walks on (radius in cm: build within 60 m, drop beyond 80 m).
+	// 로드된 NPC마다 자기가 걸을 내비메시를 만듦 (반경 cm: 60 m 이내 생성, 80 m 밖은 제거).
 	NavigationInvoker = CreateDefaultSubobject<UNavigationInvokerComponent>(TEXT("NavigationInvoker"));
 	NavigationInvoker->SetGenerationRadii(6000.f, 8000.f);
 
 	DisplayName = LOCTEXT("DefaultName", "Villager");
+	TalkPrompt = LOCTEXT("Talk", "Talk");
+	TalkBusyPrompt = LOCTEXT("TalkBusy", "Talk (in conversation)");
+}
+
+void ANPCCharacter::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+	ApplyNPCData();
+}
+
+void ANPCCharacter::ApplyNPCData()
+{
+	const UDataTable* Table = UEmberDataSettings::Get()->NPCTable.LoadSynchronous();
+	const FNPCRow* Row = (Table && !NPCId.IsNone()) ? Table->FindRow<FNPCRow>(NPCId, TEXT("NPC"), false) : nullptr;
+	if (!Row)
+	{
+		return;
+	}
+
+	if (!Row->DisplayName.IsEmpty())
+	{
+		DisplayName = Row->DisplayName;
+	}
+	DialogueId = Row->DialogueId;
+
+	USkeletalMeshComponent* MeshComp = GetMesh();
+	if (USkeletalMesh* RowMesh = Row->Mesh.LoadSynchronous())
+	{
+		if (MeshComp->GetSkeletalMeshAsset() != RowMesh)
+		{
+			MeshComp->SetSkeletalMesh(RowMesh);
+		}
+	}
+	if (UClass* RowAnimClass = Row->AnimClass.LoadSynchronous())
+	{
+		if (MeshComp->GetAnimClass() != RowAnimClass)
+		{
+			MeshComp->SetAnimInstanceClass(RowAnimClass);
+		}
+	}
 }
 
 void ANPCCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+
+	const UDataTable* Table = UEmberDataSettings::Get()->NPCTable.LoadSynchronous();
+	if (Table && !NPCId.IsNone() && !Table->FindRow<FNPCRow>(NPCId, TEXT("NPC"), false))
+	{
+		UE_LOG(LogEmberlune, Warning, TEXT("[Data] NPC '%s' has no row in the NPC table."), *NPCId.ToString());
+	}
 
 	if (UAmbientConversationSubsystem* Ambient = GetWorld()->GetSubsystem<UAmbientConversationSubsystem>())
 	{
@@ -46,7 +99,7 @@ void ANPCCharacter::BeginPlay()
 
 void ANPCCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	// Leaving the world (cell unload) must not leave a dialogue or conversation hanging.
+	// 월드에서 빠질 때(셀 언로드) 대화나 NPC 간 대화가 걸린 채로 남으면 안 됨.
 	if (const UGameInstance* GameInstance = GetGameInstance())
 	{
 		if (UDialogueSubsystem* Dialogue = GameInstance->GetSubsystem<UDialogueSubsystem>())
@@ -73,7 +126,8 @@ bool ANPCCharacter::CanInteract(AActor* Interactor, FText& OutReason) const
 {
 	if (bIsTalking)
 	{
-		OutReason = LOCTEXT("Busy", "Already talking.");
+		// 이미 플레이어와 대화 중: 이유가 없으므로 대화 중에는 프롬프트를 표시하지 않음.
+		OutReason = FText::GetEmpty();
 		return false;
 	}
 
@@ -101,12 +155,9 @@ void ANPCCharacter::Interact(AActor* Interactor)
 
 FText ANPCCharacter::GetPrompt() const
 {
-	// The prompt tells apart an NPC that is busy chatting with another NPC.
-	if (bInAmbientConversation)
-	{
-		return FText::Format(LOCTEXT("TalkBusy", "Talk to {0} (in conversation)"), DisplayName);
-	}
-	return FText::Format(LOCTEXT("Talk", "Talk to {0}"), DisplayName);
+	// 다른 NPC와 이야기 중인 NPC는 프롬프트로 구분함.
+	// 이름은 별도 줄에 표시함 (GetInteractionName).
+	return bInAmbientConversation ? TalkBusyPrompt : TalkPrompt;
 }
 
 #undef LOCTEXT_NAMESPACE

@@ -1,13 +1,13 @@
-// Emberlune - Gameplay layer. Subscribes to world time and drives the sun, the moon, sky light and night lights.
-// Place one in the level (not spatially loaded) and assign the directional lights (Mobility: Movable).
+// Emberlune - Gameplay 계층. 월드 시간을 구독해 해, 달, 스카이 라이트, 밤 조명을 움직임.
+// 레벨에 하나 배치하고(공간 로드 끔) 디렉셔널 라이트를 지정할 것 (Mobility: Movable).
 //
-// The visible moon and the moonlight are separate on purpose:
-//   - MoonDisc: an unlit disc kept far away in the moon's direction. It rises and sets like the sun
-//     and costs no shadows.
-//   - MoonLight: a directional light that follows the visible moon but never goes lower than
-//     MinMoonLightElevation and turns only in MoonLightStepDegrees steps, so night shadows stay stable
-//     (virtual shadow map caches survive) and never stretch across the whole map.
-// Sun and moon light cross-fade around dusk and dawn, so there is no moment with neither.
+// 보이는 달과 달빛은 일부러 분리함:
+//   - MoonDisc: 달 방향으로 멀리 둔 언릿 원반. 해처럼 뜨고 지며
+//     그림자 비용이 없음.
+//   - MoonLight: 보이는 달을 따라가는 디렉셔널 라이트. 단 MinMoonLightElevation보다
+//     낮아지지 않고 MoonLightStepDegrees 단위로만 돌아서 밤 그림자가 안정적이고
+//     (가상 섀도 맵 캐시 유지) 맵 전체로 길게 늘어지지 않음.
+// 해 질 녘과 새벽에 햇빛과 달빛이 크로스페이드되므로 둘 다 없는 순간이 없음.
 
 #pragma once
 
@@ -40,99 +40,99 @@ private:
 	UFUNCTION()
 	void HandleHourChanged(int32 Hour);
 
-	/** Applies sun, moon light and moon disc for a (fractional) hour. */
+	/** (소수점) 시각에 맞춰 해, 달빛, 달 원반을 적용함. */
 	void ApplyTime(float Hour);
 
-	/** Unit vector from the ground towards the sun at Hour (tilted sun path, see SunPathTilt). */
+	/** Hour에 땅에서 해를 향하는 단위 벡터 (기울어진 해 경로, SunPathTilt 참고). */
 	FVector ComputeSunDirection(float Hour) const;
 
-	/** Keeps the moon disc in the moon's direction around the camera. */
+	/** 달 원반을 카메라 주변의 달 방향에 유지함. */
 	void UpdateMoonDisc(const FVector& MoonDirection);
 
-	/** Points the light so that it shines along -DirectionToSource (only if it moved more than StepDegrees). */
+	/** 빛이 -DirectionToSource 방향으로 비추게 돌림 (StepDegrees보다 많이 움직였을 때만). */
 	static void AimLight(ADirectionalLight* Light, const FVector& DirectionToSource, float StepDegrees, FVector& InOutLastDirection);
 
-	/** Sets the intensity and hides the light when it is off, which also skips its shadow maps. */
+	/** 세기를 설정하고, 꺼지면 라이트를 숨겨 섀도 맵도 건너뜀. */
 	static void SetLightIntensity(ADirectionalLight* Light, float Intensity);
 
-	// ---- Sun
+	// ---- 해
 
 	UPROPERTY(EditInstanceOnly, Category = "Emberlune|DayNight|Sun")
 	TObjectPtr<ADirectionalLight> SunLight;
 
-	/** Used when no LightCurve is assigned. */
+	/** LightCurve가 지정되지 않았을 때 사용. */
 	UPROPERTY(EditAnywhere, Category = "Emberlune|DayNight|Sun")
 	float MaxSunIntensity = 8.f;
 
-	/** X = hour (0-24), Y = sun intensity. Overrides MaxSunIntensity when set. */
+	/** X = 시각(0-24), Y = 햇빛 세기. 지정하면 MaxSunIntensity 대신 사용. */
 	UPROPERTY(EditAnywhere, Category = "Emberlune|DayNight|Sun")
 	TObjectPtr<UCurveFloat> LightCurve;
 
 	/**
-	 * Yaw of the sunlight at sunrise (the light shines away from the sunrise point).
-	 * -90 = sun rises at +Y; with +X = north that is the east.
+	 * 해 뜰 때 햇빛의 요 (빛은 해 뜨는 지점의 반대 방향으로 비춤).
+	 * -90 = 해가 +Y에서 뜸. +X = 북쪽이면 그게 동쪽.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Emberlune|DayNight|Sun")
 	float SunYaw = -90.f;
 
 	/**
-	 * Degrees the sun path leans towards the south (like a latitude): 0 = straight overhead at noon,
-	 * 30 = noon sun 60 degrees high in the south, so midday shadows point north instead of straight down.
+	 * 해 경로가 남쪽으로 기울어진 각도 (위도처럼): 0 = 정오에 바로 머리 위,
+	 * 30 = 정오의 해가 남쪽 60도 높이라 한낮 그림자가 바로 아래가 아니라 북쪽을 향함.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Emberlune|DayNight|Sun", meta = (ClampMin = "0", ClampMax = "80"))
 	float SunPathTilt = 30.f;
 
-	/** The sun turns only after moving this much; fewer shadow-cache rebuilds. */
+	/** 해는 이만큼 움직인 뒤에만 돌아감. 섀도 캐시 재생성이 줄어듦. */
 	UPROPERTY(EditAnywhere, Category = "Emberlune|DayNight|Sun", meta = (ClampMin = "0"))
 	float SunStepDegrees = 0.2f;
 
-	// ---- Moon
+	// ---- 달
 
-	/** Directional light for the night (Movable, bluish, Atmosphere Sun Light off - the disc is the moon). */
+	/** 밤용 디렉셔널 라이트 (Movable, 푸르스름하게, Atmosphere Sun Light 끔 - 원반이 달 역할). */
 	UPROPERTY(EditInstanceOnly, Category = "Emberlune|DayNight|Moon")
 	TObjectPtr<ADirectionalLight> MoonLight;
 
-	/** Moon light intensity in the middle of the night. Keep it far below the sun. */
+	/** 한밤중의 달빛 세기. 햇빛보다 훨씬 낮게 둘 것. */
 	UPROPERTY(EditAnywhere, Category = "Emberlune|DayNight|Moon")
 	float MaxMoonIntensity = 0.5f;
 
-	/** The moonlight never comes from lower than this, even when the visible moon is near the horizon. */
+	/** 보이는 달이 지평선 근처에 있어도 달빛은 이보다 낮은 곳에서 오지 않음. */
 	UPROPERTY(EditAnywhere, Category = "Emberlune|DayNight|Moon", meta = (ClampMin = "5", ClampMax = "90"))
 	float MinMoonLightElevation = 25.f;
 
-	/** The moonlight turns only after the moon moved this much. */
+	/** 달빛은 달이 이만큼 움직인 뒤에만 돌아감. */
 	UPROPERTY(EditAnywhere, Category = "Emberlune|DayNight|Moon", meta = (ClampMin = "0"))
 	float MoonLightStepDegrees = 1.f;
 
 	/**
-	 * Width of the dusk/dawn cross-fade, as sun height (sine of the sun angle).
-	 * 0.26 = the moonlight starts fading in about an hour before sunset and is full an hour after it.
+	 * 해 질 녘/새벽 크로스페이드의 폭 (해의 높이 = 해 각도의 사인).
+	 * 0.26 = 달빛이 해 지기 약 한 시간 전부터 들어오기 시작해 한 시간 뒤에 최대가 됨.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Emberlune|DayNight|Moon", meta = (ClampMin = "0.01", ClampMax = "1"))
 	float TwilightBlend = 0.26f;
 
-	/** Mesh of the visible moon: a plane facing +Z (e.g. /Engine/BasicShapes/Plane). */
+	/** 보이는 달의 메시: +Z를 향하는 평면 (예: /Engine/BasicShapes/Plane). */
 	UPROPERTY(EditAnywhere, Category = "Emberlune|DayNight|Moon")
 	TObjectPtr<UStaticMesh> MoonMesh;
 
-	/** Unlit material of the visible moon (fog off, so it is not washed out). */
+	/** 보이는 달의 언릿 머티리얼 (포그 끔, 뿌옇게 바래지 않게). */
 	UPROPERTY(EditAnywhere, Category = "Emberlune|DayNight|Moon")
 	TObjectPtr<UMaterialInterface> MoonMaterial;
 
-	/** Apparent size of the moon disc in degrees (the real moon is 0.5; games use 2-4). */
+	/** 달 원반의 겉보기 크기(도) (실제 달은 0.5, 게임은 보통 2-4). */
 	UPROPERTY(EditAnywhere, Category = "Emberlune|DayNight|Moon", meta = (ClampMin = "0.1", ClampMax = "20"))
 	float MoonAngularSize = 3.f;
 
-	/** How far from the camera the disc is drawn (cm). Must stay inside the far clip distance. */
+	/** 원반을 카메라에서 얼마나 멀리 그릴지(cm). 원거리 클립 거리 안이어야 함. */
 	UPROPERTY(EditAnywhere, Category = "Emberlune|DayNight|Moon", meta = (ClampMin = "10000"))
 	float MoonDistance = 1000000.f;
 
 	UPROPERTY(VisibleAnywhere, Category = "Emberlune|DayNight|Moon")
 	TObjectPtr<UStaticMeshComponent> MoonDisc;
 
-	// ---- Night lights
+	// ---- 밤 조명
 
-	/** Actors whose light components are on only at night (lamps, windows). */
+	/** 라이트 컴포넌트가 밤에만 켜지는 액터들 (가로등, 창문). */
 	UPROPERTY(EditInstanceOnly, Category = "Emberlune|DayNight|NightLights")
 	TArray<TObjectPtr<AActor>> NightLights;
 
@@ -142,7 +142,7 @@ private:
 	UPROPERTY(EditAnywhere, Category = "Emberlune|DayNight|NightLights")
 	float NightLightsOffHour = 6.f;
 
-	/** Last directions actually applied (zero = never). */
+	/** 실제로 마지막에 적용한 방향 (0 = 적용한 적 없음). */
 	FVector LastSunDirection = FVector::ZeroVector;
 	FVector LastMoonLightDirection = FVector::ZeroVector;
 };

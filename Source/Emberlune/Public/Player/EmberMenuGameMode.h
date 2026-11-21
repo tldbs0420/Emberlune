@@ -1,4 +1,4 @@
-// Emberlune - Gameplay layer. Game mode of the main menu level: no pawn, only the title UI.
+// Emberlune - Gameplay 계층. 메인 메뉴 레벨의 게임 모드: 폰 없이 타이틀 UI만 있음.
 
 #pragma once
 

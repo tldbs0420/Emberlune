@@ -11,7 +11,7 @@ void USlotSaveStorage::SaveAsync(UEmberSaveGame* Data, const FString& Slot, FOnS
 		return;
 	}
 
-	// The object is serialized on the game thread here; only the file write happens on a worker thread.
+	// 오브젝트 직렬화는 여기 게임 스레드에서 하고, 파일 쓰기만 작업 스레드에서 함.
 	const FString TempSlot = Slot + TempSlotSuffix;
 	UGameplayStatics::AsyncSaveGameToSlot(Data, TempSlot, UserIndex,
 		FAsyncSaveGameToSlotDelegate::CreateUObject(this, &USlotSaveStorage::HandleTempSaved, Slot, OnDone));
@@ -23,7 +23,7 @@ void USlotSaveStorage::HandleTempSaved(const FString& TempSlot, const int32 InUs
 
 	if (bSuccess)
 	{
-		// Replace the real slot only with bytes that are known to be completely written.
+		// 완전히 쓰인 것이 확인된 바이트로만 실제 슬롯을 교체함.
 		TArray<uint8> Bytes;
 		if (UGameplayStatics::LoadDataFromSlot(Bytes, TempSlot, InUserIndex) && Bytes.Num() > 0)
 		{
@@ -37,7 +37,7 @@ void USlotSaveStorage::HandleTempSaved(const FString& TempSlot, const int32 InUs
 	}
 	else
 	{
-		// The previous good file (if any) was not touched when the temp write failed.
+		// 임시 파일 쓰기가 실패해도 이전의 정상 파일(있다면)은 건드리지 않았음.
 		UE_LOG(LogEmberlune, Warning, TEXT("[Save] Writing slot '%s' failed."), *FinalSlot);
 	}
 
@@ -54,7 +54,7 @@ UEmberSaveGame* USlotSaveStorage::Load(const FString& Slot)
 		}
 	}
 
-	// The real slot is missing or broken: a complete temp file left by an interrupted replace is still usable.
+	// 실제 슬롯이 없거나 깨짐: 중단된 교체가 남긴 완전한 임시 파일은 아직 쓸 수 있음.
 	const FString TempSlot = Slot + TempSlotSuffix;
 	if (UGameplayStatics::DoesSaveGameExist(TempSlot, UserIndex))
 	{

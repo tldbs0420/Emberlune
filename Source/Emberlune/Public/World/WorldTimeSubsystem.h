@@ -1,5 +1,5 @@
-// Emberlune - Service layer. The single source of world time. Only computes time and notifies (Observer);
-// lighting and NPC behaviour live in the subscribers.
+// Emberlune - Service 계층. 월드 시간의 유일한 출처. 시간을 계산하고 알리기만 함 (Observer).
+// 조명과 NPC 행동은 구독자 쪽에 있음.
 
 #pragma once
 
@@ -26,7 +26,7 @@ public:
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override;
 
-	/** Jumps to a time (load / debug) and notifies subscribers so lighting and schedules follow. */
+	/** 특정 시각으로 건너뛰고(불러오기 / 디버그) 구독자에게 알려 조명과 일정이 따라오게 함. */
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|Time")
 	void SetTime(float Hour, int32 InDay);
 
@@ -51,10 +51,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Emberlune|Time")
 	EDayPhase GetDayPhase() const { return Phase; }
 
-	/** True when Hour is in [Start, End). Start > End wraps over midnight. */
+	/** Hour가 [Start, End) 안이면 true. Start > End면 자정을 넘어감. */
 	static bool IsHourInRange(float Hour, float Start, float End);
 
-	/** Fired once per in-game hour, never per frame. */
+	/** 게임 내 한 시간마다 한 번 발생 (매 프레임 아님). */
 	UPROPERTY(BlueprintAssignable, Category = "Emberlune|Time")
 	FOnHourChanged OnHourChanged;
 
@@ -71,12 +71,12 @@ public:
 private:
 	EDayPhase ComputePhase(float Hour) const;
 
-	/** Current time of day in hours [0, 24). */
+	/** 현재 하루 중 시각 (시간 단위) [0, 24). */
 	float CurrentHour = 8.f;
 
 	int32 Day = 1;
 
-	/** In-game seconds per real second. Defaults come from Project Settings > Game > Emberlune > Time. */
+	/** 실제 1초당 게임 내 초. 기본값은 Project Settings > Game > Emberlune > Time에서 가져옴. */
 	float TimeScale = 120.f;
 
 	float DayStartHour = 6.f;

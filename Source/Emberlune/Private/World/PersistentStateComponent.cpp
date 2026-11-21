@@ -24,7 +24,7 @@ void UPersistentStateComponent::OnRegister()
 	Super::OnRegister();
 
 #if WITH_EDITOR
-	// Placed instances get their id once, in the editor.
+	// 배치된 인스턴스는 에디터에서 한 번만 id를 받음.
 	const UWorld* World = GetWorld();
 	if (!PersistentId.IsValid() && !IsTemplate() && World && !World->IsGameWorld())
 	{
@@ -38,7 +38,7 @@ void UPersistentStateComponent::PostDuplicate(bool bDuplicateForPIE)
 {
 	Super::PostDuplicate(bDuplicateForPIE);
 
-	// A duplicated actor is a different object and needs its own id (PIE copies keep theirs).
+	// 복제된 액터는 다른 오브젝트이므로 자기 id가 필요함 (PIE 복사본은 원래 id를 유지).
 	if (!bDuplicateForPIE && !IsTemplate())
 	{
 		PersistentId = FGuid::NewGuid();
@@ -50,7 +50,7 @@ void UPersistentStateComponent::PostEditImport()
 {
 	Super::PostEditImport();
 
-	// Copy/paste in the editor.
+	// 에디터에서 복사/붙여넣기.
 	if (!IsTemplate())
 	{
 		PersistentId = FGuid::NewGuid();

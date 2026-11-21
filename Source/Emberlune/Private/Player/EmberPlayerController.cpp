@@ -44,21 +44,21 @@ void AEmberPlayerController::BeginPlay()
 	SetInputMode(FInputModeGameOnly());
 	bShowMouseCursor = false;
 
-	// Dialogue locks the controls while it runs and always releases them when it ends.
+	// 대화가 진행되는 동안 조작을 잠그고, 끝나면 항상 풀어 줌.
 	if (UDialogueSubsystem* Dialogue = GetGameInstance()->GetSubsystem<UDialogueSubsystem>())
 	{
 		Dialogue->OnDialogueStarted.AddDynamic(this, &AEmberPlayerController::HandleDialogueStarted);
 		Dialogue->OnDialogueEnded.AddDynamic(this, &AEmberPlayerController::HandleDialogueEnded);
 	}
 
-	// The HUD (subtitles, interaction prompt) lives in the primary layout, so lay it out now
-	// instead of waiting for the first screen to open.
+	// HUD(자막, 상호작용 프롬프트)는 PrimaryLayout에 있으므로 첫 화면이 열릴 때까지
+	// 기다리지 않고 지금 배치함.
 	if (UEmberUIManagerSubsystem* UI = ULocalPlayer::GetSubsystem<UEmberUIManagerSubsystem>(GetLocalPlayer()))
 	{
 		UI->EnsureLayout();
 	}
 
-	// No control until the game mode says the (new or loaded) world is ready.
+	// 게임 모드가 (새로 만들었거나 불러온) 월드가 준비됐다고 할 때까지 조작 불가.
 	if (AEmberGameMode* GameMode = GetWorld()->GetAuthGameMode<AEmberGameMode>())
 	{
 		if (!GameMode->IsWorldReady())
@@ -93,7 +93,7 @@ void AEmberPlayerController::SetupInputComponent()
 		return;
 	}
 
-	// The same bindings are used whatever the movement state or view mode is.
+	// 이동 상태나 시점 모드와 상관없이 같은 바인딩을 씀.
 	if (MoveAction)
 	{
 		Input->BindAction(MoveAction, ETriggerEvent::Triggered, this, &AEmberPlayerController::OnMove);
@@ -147,7 +147,7 @@ AEmberCharacter* AEmberPlayerController::GetEmberCharacter() const
 	return Cast<AEmberCharacter>(GetPawn());
 }
 
-// ---------------------------------------------------------------- Input lock / mode
+// ---------------------------------------------------------------- 입력 잠금 / 모드
 
 void AEmberPlayerController::SetInputLocked(bool bLocked)
 {
@@ -186,7 +186,7 @@ void AEmberPlayerController::SetUIOpen(bool bOpen)
 
 	if (bOpen)
 	{
-		// Game input stays alive so the Menu key can still go back; gameplay actions are blocked by the lock.
+		// 게임 입력은 살려 둬서 Menu 키로 돌아갈 수 있게 함. 게임플레이 액션은 잠금이 막음.
 		FInputModeGameAndUI Mode;
 		Mode.SetHideCursorDuringCapture(false);
 		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
@@ -215,7 +215,7 @@ void AEmberPlayerController::HandleWorldReady()
 	SetInputLockedFor(EmberInputLock::WorldNotReady, false);
 }
 
-// ---------------------------------------------------------------- Requests from the UI
+// ---------------------------------------------------------------- UI에서 오는 요청
 
 void AEmberPlayerController::RequestReturnToMainMenu()
 {
@@ -247,7 +247,7 @@ void AEmberPlayerController::RequestSave()
 	}
 }
 
-// ---------------------------------------------------------------- Input handlers
+// ---------------------------------------------------------------- 입력 처리
 
 void AEmberPlayerController::OnMove(const FInputActionValue& Value)
 {
@@ -320,7 +320,7 @@ void AEmberPlayerController::OnSprintCompleted(const FInputActionValue& Value)
 
 void AEmberPlayerController::OnInteract(const FInputActionValue& Value)
 {
-	// During a dialogue the same key skips to the next line.
+	// 대화 중에는 같은 키가 다음 대사로 넘김.
 	if (UDialogueSubsystem* Dialogue = GetGameInstance()->GetSubsystem<UDialogueSubsystem>())
 	{
 		if (Dialogue->IsDialogueActive())
@@ -360,7 +360,7 @@ void AEmberPlayerController::OnMenu(const FInputActionValue& Value)
 		return;
 	}
 
-	// With a screen open this key means "back"; otherwise it opens the menu.
+	// 화면이 열려 있으면 이 키는 "뒤로", 아니면 메뉴를 엶.
 	if (!UI->HandleBack() && !LockReasons.Contains(EmberInputLock::WorldNotReady))
 	{
 		UI->OpenScreen(EEmberScreen::Settings);

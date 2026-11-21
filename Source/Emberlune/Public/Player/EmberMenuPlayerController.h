@@ -1,6 +1,6 @@
-// Emberlune - Gameplay layer / MVC Controller of the main menu level.
-// Opens the title screen and turns its requests into a level travel. The choice between a new game
-// and "continue" is handed to the next world through USaveSubsystem (it outlives the map).
+// Emberlune - Gameplay 계층 / 메인 메뉴 레벨의 MVC Controller.
+// 타이틀 화면을 열고 그 요청을 레벨 이동으로 바꿈. 새 게임과 "이어하기" 중 무엇을 골랐는지는
+// USaveSubsystem을 통해 다음 월드로 넘김 (맵보다 오래 살아 있음).
 
 #pragma once
 
@@ -14,7 +14,7 @@ class AEmberMenuPlayerController : public APlayerController
 	GENERATED_BODY()
 
 public:
-	/** Requests coming from the title screen (View -> Controller). */
+	/** 타이틀 화면에서 오는 요청 (View -> Controller). */
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|Game")
 	void RequestNewGame();
 

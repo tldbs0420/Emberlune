@@ -27,7 +27,7 @@ void UNPCScheduleComponent::BeginPlay()
 		Time->OnHourChanged.AddDynamic(this, &UNPCScheduleComponent::HandleHourChanged);
 	}
 
-	// Re-entering a region: the NPC resumes whatever the current time dictates.
+	// 영역에 다시 들어옴: NPC는 현재 시각에 맞는 일정으로 이어감.
 	ApplyCurrentSchedule();
 }
 
@@ -89,7 +89,7 @@ void UNPCScheduleComponent::ApplyCurrentSchedule()
 	ANPCAIController* AI = Cast<ANPCAIController>(NPC->GetController());
 	if (!AI)
 	{
-		// Not possessed yet; the controller asks again from OnPossess.
+		// 아직 빙의 전. 컨트롤러가 OnPossess에서 다시 요청함.
 		return;
 	}
 

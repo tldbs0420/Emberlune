@@ -1,5 +1,5 @@
-// Emberlune - MVC Model of the settings screen. Stored in Saved/Config/<Platform>/GameUserSettings.ini.
-// Enabled by GameUserSettingsClassName in Config/DefaultEngine.ini.
+// Emberlune - 설정 화면의 MVC Model. Saved/Config/<Platform>/GameUserSettings.ini에 저장됨.
+// Config/DefaultEngine.ini의 GameUserSettingsClassName으로 활성화됨.
 
 #pragma once
 
@@ -7,7 +7,7 @@
 #include "GameFramework/GameUserSettings.h"
 #include "EmberGameUserSettings.generated.h"
 
-/** Values to return to when an edit is cancelled. */
+/** 편집을 취소했을 때 돌아갈 값. */
 USTRUCT()
 struct FSettingsSnapshot
 {
@@ -28,19 +28,19 @@ class UEmberGameUserSettings : public UGameUserSettings
 public:
 	static UEmberGameUserSettings* Get();
 
-	/** Blueprint access without a cast (settings screen, subtitle widget). */
+	/** Cast 없이 블루프린트에서 접근 (설정 화면, 자막 위젯). */
 	UFUNCTION(BlueprintPure, Category = "Emberlune|Settings", meta = (DisplayName = "Get Ember Game User Settings"))
 	static UEmberGameUserSettings* GetEmberGameUserSettings() { return Get(); }
 
-	/** Remembers the current values so Revert() can restore them. */
+	/** 현재 값을 기억해서 Revert()가 복원할 수 있게 함. */
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|Settings")
 	void BeginEdit();
 
-	/** Applies the values to the game and writes them to disk. */
+	/** 값을 게임에 적용하고 디스크에 씀. */
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|Settings")
 	void ApplyAndSave();
 
-	/** Throws away changes made since BeginEdit(). */
+	/** BeginEdit() 이후의 변경을 버림. */
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|Settings")
 	void Revert();
 

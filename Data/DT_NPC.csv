@@ -1,0 +1,8 @@
+﻿---,DisplayName,DialogueId,Mesh,AnimClass
+Elder,촌장 오스윈,,/Game/ThirdParty/NPC/Citizen1/Meshes/civilian_1.civilian_1,/Game/NPC/ABP_NPC1.ABP_NPC1_C
+Smith,대장장이 사라,,/Game/ThirdParty/Adventure_Pack/Characters/Sarah/Mesh/SK_Sarah.SK_Sarah,/Game/NPC/ABP_NPC_Sarah.ABP_NPC_Sarah_C
+Merchant,상인 브람,,/Game/ThirdParty/NPC/Citizen2/Models/Civilian_2.Civilian_2,/Game/NPC/ABP_NPC1.ABP_NPC1_C
+Villager,리나,,/Game/ThirdParty/NPC/Citizen3/Models/woman_1.woman_1,/Game/NPC/ABP_NPC1.ABP_NPC1_C
+Guard,경비병 가렛,,/Game/ThirdParty/NPC/Knight1/Models/Civilian_3.Civilian_3,/Game/NPC/ABP_NPC1.ABP_NPC1_C
+Guard2,경비병 토마스,Guard,/Game/ThirdParty/NPC/Knight1/Models/Civilian_3.Civilian_3,/Game/NPC/ABP_NPC1.ABP_NPC1_C
+Guard3,경비병 에릭,Guard,/Game/ThirdParty/NPC/Knight1/Models/Civilian_3.Civilian_3,/Game/NPC/ABP_NPC1.ABP_NPC1_C

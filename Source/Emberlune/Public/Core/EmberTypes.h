@@ -1,11 +1,11 @@
-// Emberlune - shared plain data types used across layers.
+// Emberlune - 여러 계층에서 함께 쓰는 단순 데이터 타입.
 
 #pragma once
 
 #include "CoreMinimal.h"
 #include "EmberTypes.generated.h"
 
-/** Camera view mode (Strategy id). Saved in UEmberSaveGame::ViewMode. */
+/** 카메라 시점 모드 (Strategy id). UEmberSaveGame::ViewMode에 저장됨. */
 UENUM(BlueprintType)
 enum class ECameraModeId : uint8
 {
@@ -28,7 +28,7 @@ enum class EQuestState : uint8
 	Completed
 };
 
-/** Result of UQuestSubsystem::TryComplete. */
+/** UQuestSubsystem::TryComplete의 결과. */
 UENUM(BlueprintType)
 enum class EQuestResult : uint8
 {
@@ -38,7 +38,7 @@ enum class EQuestResult : uint8
 	AlreadyCompleted
 };
 
-/** CommonUI layer stacks owned by UEmberPrimaryLayout. */
+/** UEmberPrimaryLayout이 소유한 CommonUI 레이어 스택. */
 UENUM(BlueprintType)
 enum class EEmberUILayer : uint8
 {
@@ -47,7 +47,7 @@ enum class EEmberUILayer : uint8
 	Modal
 };
 
-/** Logical screens. The widget class for each is set in Project Settings > Game > Emberlune. */
+/** 논리 화면. 각각의 위젯 클래스는 Project Settings > Game > Emberlune에서 지정. */
 UENUM(BlueprintType)
 enum class EEmberScreen : uint8
 {
@@ -58,7 +58,7 @@ enum class EEmberScreen : uint8
 	Inventory
 };
 
-/** Small record of a persistent object's changed state (Memento). Kept even when the owning cell is unloaded. */
+/** 영속 오브젝트의 바뀐 상태를 담은 작은 기록 (Memento). 소유 셀이 언로드돼도 유지됨. */
 USTRUCT(BlueprintType)
 struct FObjectStateRecord
 {
@@ -67,12 +67,12 @@ struct FObjectStateRecord
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "Emberlune|State")
 	bool bIsActivated = false;
 
-	/** Free-form extra state (e.g. door: 0 closed / 1 open). */
+	/** 자유 형식 추가 상태 (예: 문 0 닫힘 / 1 열림). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "Emberlune|State")
 	int32 StateValue = 0;
 };
 
-/** Saved progress of one quest. */
+/** 퀘스트 하나의 저장된 진행 상황. */
 USTRUCT(BlueprintType)
 struct FQuestSaveData
 {
@@ -84,7 +84,7 @@ struct FQuestSaveData
 	UPROPERTY(SaveGame)
 	EQuestState State = EQuestState::Inactive;
 
-	/** CurrentCount of each objective, in the order of FQuestRow::Objectives. */
+	/** 목표별 CurrentCount, FQuestRow::Objectives 순서. */
 	UPROPERTY(SaveGame)
 	TArray<int32> ObjectiveCounts;
 };

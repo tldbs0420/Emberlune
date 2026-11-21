@@ -1,5 +1,5 @@
-// Emberlune - Gameplay layer. Performs movement and decides what is possible in the current movement state
-// (Information Expert). Owns the camera and interaction components.
+// Emberlune - Gameplay 계층. 이동을 수행하고 현재 이동 상태에서 가능한 것을 판단함
+// (Information Expert). 카메라와 상호작용 컴포넌트를 소유함.
 
 #pragma once
 
@@ -27,12 +27,12 @@ class AEmberCharacter : public ACharacter
 public:
 	AEmberCharacter();
 
-	/** Input.X = right, Input.Y = forward, relative to the view yaw. */
+	/** Input.X = 오른쪽, Input.Y = 앞쪽 (시선 요 기준). */
 	void Move(FVector2D Input);
 	void Look(FVector2D Input);
 	void SetSprint(bool bOn);
 
-	/** Jumps only from the ground and only when movement is allowed. */
+	/** 땅에서만, 이동이 허용될 때만 점프함. */
 	void TryJump();
 	void StopJump();
 
@@ -60,7 +60,7 @@ private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Emberlune|Components", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UInteractionComponent> InteractionComponent;
 
-	/** Navmesh is generated around the player so NPCs and monsters near them can path. */
+	/** 플레이어 주변에 내비메시를 생성해 근처 NPC와 몬스터가 경로를 찾을 수 있게 함. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Emberlune|Components", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UNavigationInvokerComponent> NavigationInvoker;
 

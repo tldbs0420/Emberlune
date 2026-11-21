@@ -1,4 +1,4 @@
-// Emberlune - Data layer. Only the data written to the .sav file. No logic.
+// Emberlune - Data 계층. .sav 파일에 쓰는 데이터만 있음. 로직 없음.
 
 #pragma once
 
@@ -34,7 +34,7 @@ public:
 	UPROPERTY(SaveGame)
 	TArray<FQuestSaveData> QuestProgress;
 
-	/** Includes records of regions that were not loaded when saving. */
+	/** 저장할 때 로드되지 않았던 영역의 기록도 포함함. */
 	UPROPERTY(SaveGame)
 	TMap<FGuid, FObjectStateRecord> ObjectStates;
 

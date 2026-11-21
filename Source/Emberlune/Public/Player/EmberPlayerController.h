@@ -1,6 +1,6 @@
-// Emberlune - Gameplay layer / MVC Controller. First receiver of player input (GRASP Controller):
-// interprets Enhanced Input and forwards it to the character, the interaction component or the UI.
-// It never moves the character itself.
+// Emberlune - Gameplay 계층 / MVC Controller. 플레이어 입력을 처음 받는 곳 (GRASP Controller):
+// Enhanced Input을 해석해 캐릭터, 상호작용 컴포넌트, UI로 넘김.
+// 캐릭터를 직접 움직이지는 않음.
 
 #pragma once
 
@@ -27,24 +27,24 @@ class AEmberPlayerController : public APlayerController
 	GENERATED_BODY()
 
 public:
-	/** Locks/unlocks gameplay input for the generic reason. */
+	/** 일반 이유로 게임플레이 입력을 잠그거나 풂. */
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|Input")
 	void SetInputLocked(bool bLocked);
 
-	/** Each system locks with its own reason, so one system unlocking never cancels another's lock. */
+	/** 시스템마다 자기 이유로 잠그므로 한 시스템이 풀어도 다른 시스템의 잠금은 유지됨. */
 	void SetInputLockedFor(FName Reason, bool bLocked);
 
 	UFUNCTION(BlueprintPure, Category = "Emberlune|Input")
 	bool IsInputLocked() const { return bInputLocked; }
 
-	/** Called by the UI manager when the first screen opens / the last screen closes. */
+	/** 첫 화면이 열릴 때 / 마지막 화면이 닫힐 때 UI 매니저가 호출함. */
 	void SetUIOpen(bool bOpen);
 
-	/** Requests coming from UI screens (View -> Controller). New game / continue live in the main menu level. */
+	/** UI 화면에서 오는 요청 (View -> Controller). 새 게임 / 이어하기는 메인 메뉴 레벨에 있음. */
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|Game")
 	void RequestReturnToMainMenu();
 
-	/** Quick load inside the running game. */
+	/** 게임 도중 퀵로드. */
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|Game")
 	void RequestContinue();
 
@@ -102,7 +102,7 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "Emberlune|Input")
 	TObjectPtr<UInputAction> ToggleViewAction;
 
-	/** Opens the menu, or goes back / closes the top screen when one is open. */
+	/** 메뉴를 열거나, 화면이 열려 있으면 뒤로 가기 / 맨 위 화면 닫기. */
 	UPROPERTY(EditDefaultsOnly, Category = "Emberlune|Input")
 	TObjectPtr<UInputAction> MenuAction;
 
@@ -122,6 +122,6 @@ private:
 
 	EEmberInputMode CurrentInputMode = EEmberInputMode::Game;
 
-	/** bInputLocked is true while any reason is present. */
+	/** 이유가 하나라도 있으면 bInputLocked가 true. */
 	TSet<FName> LockReasons;
 };

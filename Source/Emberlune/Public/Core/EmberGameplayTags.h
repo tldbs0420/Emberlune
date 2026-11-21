@@ -1,4 +1,4 @@
-// Emberlune - native gameplay tags. Event keys are fixed here so that publishers and subscribers never use raw strings.
+// Emberlune - 네이티브 게임플레이 태그. 이벤트 키를 여기서 고정해 발행자와 구독자가 문자열을 직접 쓰지 않게 함.
 
 #pragma once
 
@@ -6,16 +6,16 @@
 
 namespace EmberTags
 {
-	/** Root of all game events. Subscribing to this receives every event. */
+	/** 모든 게임 이벤트의 루트. 이걸 구독하면 모든 이벤트를 받음. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event);
-	/** An interactable object was used. TargetId = AInteractableActor::TargetId. */
+	/** 상호작용 오브젝트를 사용함. TargetId = AInteractableActor::TargetId. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Interact);
-	/** The player reached a location marker. TargetId = ALocationMarker::LocationId. */
+	/** 플레이어가 위치 마커에 도착함. TargetId = ALocationMarker::LocationId. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Location_Reached);
-	/** A player dialogue ended. TargetId = ANPCCharacter::NPCId. */
+	/** 플레이어 대화가 끝남. TargetId = ANPCCharacter::NPCId. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Dialogue_Ended);
-	/** A dialogue response offers a quest. TargetId = QuestId. */
+	/** 대화 응답이 퀘스트를 제안함. TargetId = QuestId. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Quest_Accept);
-	/** A dialogue response reports a quest. TargetId = QuestId. */
+	/** 대화 응답이 퀘스트를 보고함. TargetId = QuestId. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Quest_Report);
 }

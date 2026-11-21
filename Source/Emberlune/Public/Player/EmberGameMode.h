@@ -1,5 +1,5 @@
-// Emberlune - Gameplay layer. Controls the session flow (GRASP Controller): sets the default classes,
-// allows control only once the new/loaded world is ready, and saves/restores the player's position.
+// Emberlune - Gameplay 계층. 세션 흐름을 제어함 (GRASP Controller): 기본 클래스를 지정하고,
+// 새로 만들었거나 불러온 월드가 준비된 뒤에만 조작을 허용하며, 플레이어 위치를 저장/복원함.
 
 #pragma once
 
@@ -18,22 +18,22 @@ class AEmberGameMode : public AGameModeBase, public ISaveParticipant
 public:
 	AEmberGameMode();
 
-	/** Starts a fresh game. Ignored when a game is already running (no double start). */
+	/** 새 게임을 시작함. 이미 게임이 진행 중이면 무시함 (중복 시작 금지). */
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|Game")
 	void StartNewGame();
 
-	/** Restores the slot. On failure nothing changes. */
+	/** 슬롯을 복원함. 실패하면 아무것도 바뀌지 않음. */
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|Game")
 	bool LoadGame(const FString& Slot);
 
 	UFUNCTION(BlueprintPure, Category = "Emberlune|Game")
 	bool IsWorldReady() const { return bWorldReady; }
 
-	/** Leaves the game for the main menu level. */
+	/** 게임을 떠나 메인 메뉴 레벨로 감. */
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|Game")
 	void ReturnToMainMenu();
 
-	/** Fired once when control is handed to the player. */
+	/** 조작을 플레이어에게 넘길 때 한 번 발생. */
 	FOnEmberWorldReady OnWorldReadyEvent;
 
 	//~ ISaveParticipant
@@ -46,36 +46,36 @@ protected:
 
 private:
 	/**
-	 * Runs one tick after BeginPlay (the player pawn exists by then): loads the slot the main menu
-	 * reserved, or starts a new game when nothing was reserved (also when the map is played directly).
+	 * BeginPlay 한 틱 뒤에 실행됨(그때는 플레이어 폰이 있음): 메인 메뉴가 예약한 슬롯을 불러오고,
+	 * 예약이 없으면 새 게임을 시작함 (맵을 바로 플레이한 경우 포함).
 	 */
 	void BeginSession();
 
-	/** Holds the player in place until the cells around them are streamed in, then hands over control. */
+	/** 주변 셀이 스트리밍될 때까지 플레이어를 붙잡아 두었다가 조작을 넘김. */
 	void WaitForStreamingThenReady();
 	void PollStreaming();
 	void SetPlayerFrozen(bool bFrozen);
 
 	void OnWorldReady();
 
-	/** Safety net: control is handed over after this many seconds even if streaming never reports done. */
+	/** 안전장치: 스트리밍 완료가 보고되지 않아도 이 초가 지나면 조작을 넘김. */
 	UPROPERTY(EditAnywhere, Category = "Emberlune|Game")
 	float MaxStreamingWaitSeconds = 20.f;
 
-	/** Move the player to StartLocation on a new game instead of using the PlayerStart. */
+	/** 새 게임에서 PlayerStart 대신 StartLocation으로 플레이어를 옮김. */
 	UPROPERTY(EditAnywhere, Category = "Emberlune|Game")
 	bool bUseStartLocation = false;
 
 	UPROPERTY(EditAnywhere, Category = "Emberlune|Game", meta = (EditCondition = "bUseStartLocation"))
 	FVector StartLocation = FVector::ZeroVector;
 
-	/** Time of day of a new game. */
+	/** 새 게임의 시각. */
 	UPROPERTY(EditAnywhere, Category = "Emberlune|Game")
 	float NewGameHour = 8.f;
 
 	bool bWorldReady = false;
 
-	/** Slot being loaded; empty when no load is in progress. */
+	/** 불러오는 중인 슬롯. 불러오는 중이 아니면 빈 값. */
 	FString PendingLoadSlot;
 
 	FTimerHandle StreamingTimer;

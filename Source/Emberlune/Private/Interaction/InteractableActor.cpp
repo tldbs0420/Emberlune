@@ -29,7 +29,7 @@ void AInteractableActor::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
 
-	// Bound before any BeginPlay so that a stored state can be applied as soon as the component registers.
+	// BeginPlay 전에 바인딩해서, 컴포넌트가 등록되자마자 저장된 상태를 적용할 수 있게 함.
 	StateComponent->OnCapture.BindUObject(this, &AInteractableActor::CaptureState);
 	StateComponent->OnApply.BindUObject(this, &AInteractableActor::ApplyState);
 }
@@ -63,7 +63,7 @@ void AInteractableActor::Interact(AActor* Interactor)
 
 	if (bOneShot)
 	{
-		// The same result can never be applied twice.
+		// 같은 결과가 두 번 적용되지 않음.
 		bIsActivated = true;
 	}
 
@@ -178,7 +178,7 @@ void ADoorActor::ApplyState(const FObjectStateRecord& Record)
 {
 	Super::ApplyState(Record);
 
-	// Restored doors appear in their final pose, without replaying the animation.
+	// 복원된 문은 애니메이션 없이 최종 자세로 나타남.
 	SetOpen(Record.StateValue != 0, true);
 }
 
@@ -196,7 +196,7 @@ void AButtonActor::DoInteract(AActor* Interactor)
 {
 	bIsActivated = true;
 
-	// The button knows nothing about quests or UI: it only changes state; the base class publishes the event.
+	// 버튼은 퀘스트나 UI를 모름: 상태만 바꾸고, 이벤트 발행은 부모 클래스가 함.
 	for (AActor* Target : LinkedTargets)
 	{
 		if (AInteractableActor* Interactable = Cast<AInteractableActor>(Target))

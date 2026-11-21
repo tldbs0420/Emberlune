@@ -1,5 +1,5 @@
-// Emberlune - Service layer / MVC Model. Manages accepting, progressing and completing quests.
-// Reacts to game events (knowledge source of the world-state blackboard) and tells the UI/dialogue what changed.
+// Emberlune - Service 계층 / MVC Model. 퀘스트 수락, 진행, 완료를 관리함.
+// 게임 이벤트에 반응하고(월드 상태 블랙보드의 지식 소스) 바뀐 것을 UI/대화에 알림.
 
 #pragma once
 
@@ -14,7 +14,7 @@
 class UDataTable;
 class UQuestInstance;
 
-/** One objective as shown by the quest log. */
+/** 퀘스트 로그에 표시되는 목표 하나. */
 USTRUCT(BlueprintType)
 struct FQuestObjectiveView
 {
@@ -43,11 +43,11 @@ class UQuestSubsystem : public UGameInstanceSubsystem, public ISaveParticipant
 public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 
-	/** Adds the quest to the active list. False when unknown, already active or already completed. */
+	/** 퀘스트를 진행 목록에 추가함. 모르는 퀘스트이거나 이미 진행 중/완료면 false. */
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|Quest")
 	bool AcceptQuest(FName QuestId);
 
-	/** Completes the quest when all objectives are done. Repeating a completed report changes nothing. */
+	/** 모든 목표를 달성했으면 퀘스트를 완료함. 완료된 보고를 반복해도 아무것도 바뀌지 않음. */
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|Quest")
 	EQuestResult TryComplete(FName QuestId);
 
@@ -66,15 +66,15 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Emberlune|Quest")
 	TArray<FName> GetCompletedQuestIds() const;
 
-	/** Content definition of a quest (title, description, ...). */
+	/** 퀘스트의 콘텐츠 정의 (제목, 설명 등). */
 	UFUNCTION(BlueprintPure, Category = "Emberlune|Quest")
 	bool GetQuestRow(FName QuestId, FQuestRow& OutRow) const;
 
-	/** Current progress of an active quest's objectives. */
+	/** 진행 중인 퀘스트 목표들의 현재 진행 상황. */
 	UFUNCTION(BlueprintPure, Category = "Emberlune|Quest")
 	TArray<FQuestObjectiveView> GetObjectiveViews(FName QuestId) const;
 
-	/** Forgets everything (new game). */
+	/** 모든 것을 잊음 (새 게임). */
 	void ResetAll();
 
 	UPROPERTY(BlueprintAssignable, Category = "Emberlune|Quest")
@@ -88,12 +88,12 @@ private:
 	UFUNCTION()
 	void HandleGameEvent(const FGameEvent& Event);
 
-	/** Reads the Quest / QuestObjective tables, groups objectives by quest and logs broken references. */
+	/** Quest / QuestObjective 표를 읽어 목표를 퀘스트별로 묶고 깨진 참조를 로그로 남김. */
 	void LoadContent();
 
 	UQuestInstance* CreateInstance(FName QuestId);
 
-	/** Content grouped at load time (row name = QuestId). */
+	/** 로드할 때 묶어 둔 콘텐츠 (행 이름 = QuestId). */
 	TMap<FName, FQuestRow> QuestsById;
 	TMap<FName, TArray<FQuestObjectiveDef>> ObjectivesByQuest;
 

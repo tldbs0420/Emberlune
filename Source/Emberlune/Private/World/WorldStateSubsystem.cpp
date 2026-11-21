@@ -36,7 +36,7 @@ void UWorldStateSubsystem::Register(UPersistentStateComponent* Component)
 
 	LiveComponents.Add(Id, Component);
 
-	// Re-entering a region: the reloaded actor gets the state it had when it was unloaded.
+	// 영역에 다시 들어옴: 다시 로드된 액터는 언로드될 때의 상태를 받음.
 	if (const FObjectStateRecord* Stored = Records.Find(Id))
 	{
 		Component->ApplyState(*Stored);
@@ -98,7 +98,7 @@ void UWorldStateSubsystem::ReadFrom(const UEmberSaveGame& In)
 
 void UWorldStateSubsystem::ApplyToLiveComponents()
 {
-	// Objects that are loaded right now are updated immediately; the rest pick their record up in Register().
+	// 지금 로드된 오브젝트는 바로 갱신하고, 나머지는 Register()에서 기록을 가져감.
 	for (auto It = LiveComponents.CreateIterator(); It; ++It)
 	{
 		UPersistentStateComponent* Component = It.Value().Get();

@@ -1,6 +1,6 @@
-// Emberlune - Presentation layer / MVC Controller. Puts screens on and takes them off the layer stacks,
-// and switches the input mode with them. Game logic never creates widgets itself (Indirection):
-// e.g. the dialogue screen appears because this class listens to UDialogueSubsystem::OnDialogueStarted.
+// Emberlune - Presentation 계층 / MVC Controller. 화면을 레이어 스택에 올리고 내리며,
+// 그에 맞춰 입력 모드를 바꿈. 게임 로직은 위젯을 직접 만들지 않음 (Indirection):
+// 예를 들어 대화 화면은 이 클래스가 UDialogueSubsystem::OnDialogueStarted를 구독하기 때문에 나타남.
 
 #pragma once
 
@@ -26,13 +26,13 @@ public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void Deinitialize() override;
 
-	/** Adds a screen on top of a layer. Returns nullptr when the layout or class is missing. */
+	/** 레이어 맨 위에 화면을 추가함. 레이아웃이나 클래스가 없으면 nullptr을 반환함. */
 	UCommonActivatableWidget* PushScreen(EEmberUILayer Layer, TSubclassOf<UCommonActivatableWidget> WidgetClass);
 
-	/** Removes a screen; the screen below it (or the game) gets the input back. */
+	/** 화면을 제거함. 그 아래 화면(또는 게임)이 입력을 돌려받음. */
 	void PopScreen(UCommonActivatableWidget* Widget);
 
-	/** Opens one of the logical screens configured in the project settings. */
+	/** 프로젝트 설정에 지정한 논리 화면 중 하나를 엶. */
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|UI")
 	UCommonActivatableWidget* OpenScreen(EEmberScreen Screen);
 
@@ -40,9 +40,9 @@ public:
 	void CloseScreen(EEmberScreen Screen);
 
 	/**
-	 * Opens the screen, or closes it when it is open. ToggleAction (the key that opened it) is also
-	 * registered on the opened screen as a UI action, because CommonUI blocks game input while a
-	 * menu is active: without it the same key could not close the screen again.
+	 * 화면을 열거나, 열려 있으면 닫음. ToggleAction(화면을 연 키)도 열린 화면에 UI 액션으로
+	 * 등록함. CommonUI는 메뉴가 활성화된 동안 게임 입력을 막기 때문에, 이게 없으면
+	 * 같은 키로 화면을 다시 닫을 수 없음.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|UI")
 	void ToggleScreen(EEmberScreen Screen, const UInputAction* ToggleAction = nullptr);
@@ -50,19 +50,19 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Emberlune|UI")
 	bool IsScreenOpen(EEmberScreen Screen) const;
 
-	/** "Back" on the top-most screen. Returns false when no screen is open. */
+	/** 맨 위 화면에서 "뒤로". 열린 화면이 없으면 false를 반환함. */
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|UI")
 	bool HandleBack();
 
-	/** Creates the primary layout for the current world if needed (it also holds the HUD). */
+	/** 필요하면 현재 월드용 PrimaryLayout을 만듦 (HUD도 여기 있음). */
 	bool EnsureLayout();
 
 private:
 
-	/** Top-most active screen across the layers (Modal > Menu > Game). */
+	/** 레이어 전체에서 맨 위의 활성 화면 (Modal > Menu > Game). */
 	UCommonActivatableWidget* GetTopScreen() const;
 
-	/** Game input when no screen is open, game + UI (with cursor) otherwise. */
+	/** 열린 화면이 없으면 게임 입력, 있으면 게임 + UI(커서 표시). */
 	void UpdateInputMode();
 
 	static EEmberUILayer GetLayerFor(EEmberScreen Screen);
@@ -78,12 +78,12 @@ private:
 
 	TMap<EEmberScreen, TWeakObjectPtr<UCommonActivatableWidget>> ScreenInstances;
 
-	/** "Same key closes it" bindings; widgets are pooled, so old bindings are removed before re-adding. */
+	/** "같은 키로 닫기" 바인딩. 위젯이 풀링되므로 다시 추가하기 전에 이전 바인딩을 지움. */
 	TMap<EEmberScreen, FUIActionBindingHandle> ToggleBindings;
 
 	bool bUIOpen = false;
 
-	/** Real time of the last push; a freshly pushed screen counts as open before its stack activates it. */
+	/** 마지막으로 올린 실제 시간. 갓 올린 화면은 스택이 활성화하기 전에도 열린 것으로 봄. */
 	double LastPushTime = -1.0;
 
 	FTimerHandle InputModeTimer;

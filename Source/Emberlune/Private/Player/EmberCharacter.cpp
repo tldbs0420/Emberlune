@@ -12,7 +12,7 @@ AEmberCharacter::AEmberCharacter()
 
 	GetCapsuleComponent()->InitCapsuleSize(42.f, 96.f);
 
-	// The camera modes decide whether the body follows the view yaw.
+	// 몸이 시선 요(yaw)를 따라갈지는 카메라 모드가 정함.
 	bUseControllerRotationPitch = false;
 	bUseControllerRotationYaw = false;
 	bUseControllerRotationRoll = false;
@@ -24,7 +24,7 @@ AEmberCharacter::AEmberCharacter()
 	MoveComp->JumpZVelocity = JumpZVelocity;
 	MoveComp->AirControl = 0.35f;
 	MoveComp->MinAnalogWalkSpeed = 20.f;
-	// Releasing the input decelerates to a stop instead of sliding.
+	// 입력을 떼면 미끄러지지 않고 감속해서 멈춤.
 	MoveComp->BrakingDecelerationWalking = 2000.f;
 	MoveComp->BrakingDecelerationFalling = 1500.f;
 
@@ -33,7 +33,7 @@ AEmberCharacter::AEmberCharacter()
 
 	InteractionComponent = CreateDefaultSubobject<UInteractionComponent>(TEXT("InteractionComponent"));
 
-	// Radius in cm: build within 60 m of the player, drop beyond 80 m.
+	// 반경 cm: 플레이어 60 m 이내 생성, 80 m 밖은 제거.
 	NavigationInvoker = CreateDefaultSubobject<UNavigationInvokerComponent>(TEXT("NavigationInvoker"));
 	NavigationInvoker->SetGenerationRadii(6000.f, 8000.f);
 }
@@ -42,7 +42,7 @@ void AEmberCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// Values edited on the Blueprint subclass.
+	// 블루프린트 하위 클래스에서 편집한 값.
 	UCharacterMovementComponent* MoveComp = GetCharacterMovement();
 	MoveComp->MaxWalkSpeed = bWantsSprint ? SprintSpeed : WalkSpeed;
 	MoveComp->JumpZVelocity = JumpZVelocity;
@@ -79,7 +79,7 @@ void AEmberCharacter::SetSprint(bool bOn)
 
 void AEmberCharacter::TryJump()
 {
-	// CanJump() is false in the air, so there is no double jump.
+	// 공중에서는 CanJump()가 false라 이단 점프가 없음.
 	if (CanMove() && MovementState != EEmberMovementState::Falling && CanJump())
 	{
 		Jump();
@@ -105,7 +105,7 @@ void AEmberCharacter::OnMovementModeChanged(EMovementMode PrevMovementMode, uint
 {
 	Super::OnMovementModeChanged(PrevMovementMode, PreviousCustomMode);
 
-	// Landing switches the mode back to walking, so no airborne state is left behind.
+	// 착지하면 모드가 걷기로 돌아가므로 공중 상태가 남지 않음.
 	RefreshMovementState();
 }
 

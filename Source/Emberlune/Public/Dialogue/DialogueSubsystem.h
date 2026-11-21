@@ -1,7 +1,7 @@
-// Emberlune - Service layer / MVC Model. Runs a player-NPC dialogue from the Topic/Info DataTables:
-// lists the topics whose conditions pass, picks the matching response and emits its lines in order.
-// The rules live in data and the presentation in the UI; screens, subtitles and the input lock only
-// listen to the delegates below. GameInstance lifetime keeps the "already said" record across maps.
+// Emberlune - Service 계층 / MVC Model. Topic/Info DataTable로 플레이어-NPC 대화를 진행함:
+// 조건을 통과한 토픽을 나열하고, 맞는 응답을 골라 대사를 순서대로 내보냄.
+// 규칙은 데이터에, 표현은 UI에 있음. 화면, 자막, 입력 잠금은 아래 델리게이트만 구독함.
+// GameInstance 수명이라 "이미 말함" 기록이 맵을 넘어 유지됨.
 
 #pragma once
 
@@ -15,7 +15,15 @@
 
 class ANPCCharacter;
 
-/** A topic as used at runtime (built from FDialogueTopicRow). */
+/** 플레이어와의 인사 / 작별 흐름에서 NPC가 있는 단계. */
+enum class ENPCGreetState : uint8
+{
+	None,       // 아직 인사 안 함: 앞으로 다가가면 인사함.
+	Greeted,    // 인사함 (소리 내어 또는 대화 시작 때): 멀어지면 작별 인사를 함.
+	Departed    // 대화에서 이미 작별함: 작별 인사 없이, 플레이어가 멀어지면 초기화.
+};
+
+/** 런타임에서 쓰는 토픽 (FDialogueTopicRow로 만듦). */
 struct FDialogueTopicDef
 {
 	FName TopicId;
@@ -24,9 +32,10 @@ struct FDialogueTopicDef
 	int32 Priority = 0;
 	TArray<FName> ChoiceTopicIds;
 	bool bChoiceOnly = false;
+	bool bGreeting = false;
 };
 
-/** A response as used at runtime (FDialogueInfoRow + its FDialogueLineRow lines in order). */
+/** 런타임에서 쓰는 응답 (FDialogueInfoRow + 순서대로 정렬된 FDialogueLineRow 대사). */
 struct FDialogueInfoDef
 {
 	FName InfoId;
@@ -40,7 +49,7 @@ struct FDialogueInfoDef
 	FName EventTargetId;
 };
 
-/** One selectable topic as shown by the dialogue screen. */
+/** 대화 화면에 표시되는 고를 수 있는 토픽 하나. */
 USTRUCT(BlueprintType)
 struct FDialogueTopicView
 {
@@ -52,7 +61,7 @@ struct FDialogueTopicView
 	UPROPERTY(BlueprintReadOnly, Category = "Emberlune|Dialogue")
 	FText PromptText;
 
-	/** The response this topic would give has been heard before (drawn dimmed). */
+	/** 이 토픽이 줄 응답을 전에 들었음 (흐리게 표시). */
 	UPROPERTY(BlueprintReadOnly, Category = "Emberlune|Dialogue")
 	bool bAlreadySaid = false;
 };
@@ -71,19 +80,20 @@ public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void Deinitialize() override;
 
-	/** Starts talking to NPC. An NPC-to-NPC conversation it was part of is wound up first. */
+	/** NPC에게 말을 걺. NPC가 참여 중이던 NPC 간 대화는 먼저 마무리함. */
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|Dialogue")
 	bool StartDialogue(ANPCCharacter* NPC, AActor* Interactor = nullptr);
 
-	/** Plays the response of a topic from the current list. Ignored while a response is being spoken. */
+	/** 현재 목록에 있는 토픽의 응답을 재생함. 인사 중에 고르면 인사가 끝난 직후 대답하고,
+	 *  다른 응답 중에 고르면 무시함. */
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|Dialogue")
 	void SelectTopic(FName TopicId);
 
-	/** Skips to the next line of the current response. Lines also advance on their own. */
+	/** 현재 응답의 다음 대사로 넘김. 대사는 저절로도 넘어감. */
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|Dialogue")
 	void AdvanceLine();
 
-	/** Ends the dialogue (Goodbye / back / target left) and restores the NPC. Safe to call at any time. */
+	/** 대화를 끝내고(작별 / 뒤로 / 대상이 떠남) NPC를 원래대로 돌림. 언제 호출해도 안전함. */
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|Dialogue")
 	void EndDialogue();
 
@@ -93,16 +103,16 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Emberlune|Dialogue")
 	ANPCCharacter* GetActiveNPC() const { return ActiveNPC.Get(); }
 
-	/** Topic list as last broadcast; lets a screen that opens late catch up. */
+	/** 마지막으로 알린 토픽 목록. 늦게 열린 화면이 따라잡을 수 있게 함. */
 	UFUNCTION(BlueprintPure, Category = "Emberlune|Dialogue")
 	TArray<FDialogueTopicView> GetCurrentTopics() const { return CurrentTopics; }
 
-	/** True when the NPC has at least one topic the player could pick now. */
+	/** 플레이어가 지금 고를 수 있는 토픽이 NPC에게 하나라도 있으면 true. */
 	bool HasAnyTopic(const ANPCCharacter* NPC) const;
 
 	bool HasSaid(FName InfoId) const { return SaidInfoIds.Contains(InfoId); }
 
-	/** Forgets everything (new game). */
+	/** 모든 것을 잊음 (새 게임). */
 	void ResetAll();
 
 	UPROPERTY(BlueprintAssignable, Category = "Emberlune|Dialogue")
@@ -122,25 +132,42 @@ public:
 	virtual void ReadFrom(const UEmberSaveGame& In) override;
 
 private:
-	/** Reads the Topic / Info / Line tables, groups them by id and logs broken references. */
+	/** Topic / Info / Line 표를 읽어 id별로 묶고 깨진 참조를 로그로 남김. */
 	void LoadContent();
 
-	/** Best response for a topic right now: conditions pass, not an exhausted say-once row, highest priority. */
+	/** 지금 이 토픽에 가장 알맞은 응답: 조건 통과, 다 쓴 1회성 행이 아님, 우선순위가 가장 높음. */
 	bool PickInfo(FName TopicId, FDialogueInfoDef& OutInfo) const;
 
 	const FDialogueTopicDef* FindTopic(FName TopicId) const;
 
-	/** Topics of an NPC that currently have a response. Choices replaces the root list when not empty. */
+	/** 지금 응답이 있는 NPC의 토픽들. Choices가 비어 있지 않으면 최상위 목록 대신 사용. */
 	TArray<FDialogueTopicView> BuildTopicViews(FName NPCId, const TArray<FName>& Choices) const;
 
 	void RefreshTopics();
 	void FinishResponse();
+
+	/** NPC의 인사 토픽(bGreeting)을 재생함. 조건을 통과하는 인사가 없으면 false. */
+	bool PlayGreeting(FName NPCId);
+
+	/** Info의 대사를 차례로 말함. 마지막 대사 뒤에 FinishResponse가 실행됨. */
+	void PlayResponse(FName TopicId, const FDialogueInfoDef& Info);
+
+	/** 플레이어가 NPC 앞으로 다가오면 인사하고, 떠나면 작별 인사를 함. 타이머로 실행. */
+	void UpdateGreetings();
+
+	/** NPC 인사(bGreeting 토픽) 또는 작별(bGoodbye 응답)의 대사를 이어 붙인 것. */
+	bool FindGreetingText(FName NPCId, bool bFarewell, FText& OutText);
+
+	/** 대화 밖에서 NPC가 Text를 한 마디 말함 (자막). */
+	void SayAloud(ANPCCharacter* NPC, const FText& Text) const;
+
+	ENPCGreetState GetGreetState(const ANPCCharacter* NPC) const;
 	void CheckRange();
 
 	UFUNCTION()
 	void HandleQuestUpdated(FName QuestId);
 
-	/** Content grouped at load time (table order kept). */
+	/** 로드할 때 묶어 둔 콘텐츠 (표 순서 유지). */
 	TArray<FDialogueTopicDef> Topics;
 	TMap<FName, int32> TopicIndexById;
 	TMap<FName, TArray<FDialogueInfoDef>> InfosByTopic;
@@ -148,25 +175,43 @@ private:
 	TWeakObjectPtr<ANPCCharacter> ActiveNPC;
 	TWeakObjectPtr<AActor> ActiveInteractor;
 
-	/** Ids of responses the player has already heard. Saved. */
+	/** 플레이어가 이미 들은 응답의 id. 저장됨. */
 	UPROPERTY()
 	TSet<FName> SaidInfoIds;
 
 	TArray<FDialogueTopicView> CurrentTopics;
 
-	/** Sub-choices offered by the last response; empty = root topic list. */
+	/** 마지막 응답이 제시한 하위 선택지. 비어 있으면 최상위 토픽 목록. */
 	TArray<FName> ChoiceTopicIds;
 
-	/** Response being spoken. */
+	/** 말하고 있는 응답. */
 	FDialogueInfoDef CurrentInfo;
 	FName CurrentTopicId;
 	int32 LineIndex = INDEX_NONE;
 	bool bIsSpeaking = false;
 
+	/** 인사를 말하는 동안 true (토픽 목록은 이미 사용 가능). */
+	bool bSpeakingGreeting = false;
+
+	/** 인사 중에 고른 토픽. 인사가 끝나면 대답함. */
+	FName PendingTopicId;
+
 	FTimerHandle LineTimer;
 	FTimerHandle RangeTimer;
+	FTimerHandle GreetTimer;
 
-	/** The dialogue ends when the player moves farther away than this. */
+	TMap<TWeakObjectPtr<ANPCCharacter>, ENPCGreetState> GreetStates;
+
+	/** 플레이어가 이만큼 가까이 오고... */
+	float GreetRadius = 250.f;
+	/** ...NPC가 바라보는 방향에서 이 각도(도) 안에 있으면 NPC가 인사함. */
+	float GreetFrontAngle = 70.f;
+	/** 인사한 NPC는 플레이어가 이보다 멀어지면 작별 인사를 함. MaxDialogueDistance보다 작게 둬서
+	 *  대화에서 걸어 나가면 바로 작별 인사가 나오게 함. */
+	float FarewellRadius = 450.f;
+	float GreetCheckInterval = 0.25f;
+
+	/** 플레이어가 이보다 멀어지면 대화가 끝남. */
 	float MaxDialogueDistance = 500.f;
 
 	float MinLineSeconds = 1.5f;

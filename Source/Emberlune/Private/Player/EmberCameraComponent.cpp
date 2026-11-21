@@ -6,7 +6,7 @@ UEmberCameraComponent::UEmberCameraComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
 	PrimaryComponentTick.bStartWithTickEnabled = true;
-	// After the character has moved this frame.
+	// 이번 프레임에 캐릭터가 이동한 뒤.
 	PrimaryComponentTick.TickGroup = TG_PostPhysics;
 
 	bUsePawnControlRotation = false;
@@ -87,7 +87,7 @@ void UEmberCameraComponent::SwitchTo(int32 ModeIndex, bool bInstant)
 	CurrentMode = Modes[ModeIndex];
 	CurrentMode->OnEnter(Character);
 
-	// Blend from wherever the camera is right now, so repeated input never causes a jump.
+	// 지금 카메라가 있는 위치에서부터 블렌드해서 입력을 반복해도 튀지 않게 함.
 	if (bInstant || !bHasLastView || BlendTime <= 0.f)
 	{
 		bIsBlending = false;

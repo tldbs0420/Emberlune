@@ -1,6 +1,6 @@
-// Emberlune - contracts of the save feature.
-//  ISaveParticipant: an object that owns saved data writes/reads its own values (Information Expert, Memento).
-//  ISaveStorage:     hides how the data reaches the disk (DIP, Protected Variations).
+// Emberlune - 저장 기능의 계약.
+//  ISaveParticipant: 저장 데이터를 가진 오브젝트가 자기 값을 직접 쓰고 읽음 (Information Expert, Memento).
+//  ISaveStorage:     데이터가 디스크에 어떻게 가는지 감춤 (DIP, Protected Variations).
 
 #pragma once
 
@@ -10,7 +10,7 @@
 
 class UEmberSaveGame;
 
-/** Called with true when the write finished successfully. */
+/** 쓰기가 성공적으로 끝나면 true로 호출됨. */
 DECLARE_DELEGATE_OneParam(FOnSaveStorageDone, bool /*bSuccess*/);
 
 UINTERFACE(MinimalAPI, meta = (CannotImplementInterfaceInBlueprint))
@@ -41,7 +41,7 @@ class ISaveStorage
 public:
 	virtual void SaveAsync(UEmberSaveGame* Data, const FString& Slot, FOnSaveStorageDone OnDone) = 0;
 
-	/** Returns nullptr when the slot is missing or unreadable. */
+	/** 슬롯이 없거나 읽을 수 없으면 nullptr을 반환함. */
 	virtual UEmberSaveGame* Load(const FString& Slot) = 0;
 
 	virtual bool Exists(const FString& Slot) const = 0;

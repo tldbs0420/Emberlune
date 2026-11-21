@@ -1,7 +1,7 @@
-// Emberlune - Gameplay layer. A named place in the world.
-//  - NPC schedules walk to it (FNPCScheduleRow::LocationTag).
-//  - When the player enters it, Event.Location.Reached is published (visit objectives).
-// Turn "Is Spatially Loaded" off on markers that NPCs travel to from far away.
+// Emberlune - Gameplay 계층. 월드의 이름 붙은 장소.
+//  - NPC 일정이 여기로 걸어감 (FNPCScheduleRow::LocationTag).
+//  - 플레이어가 들어오면 Event.Location.Reached를 발행함 (방문 목표).
+// NPC가 멀리서 찾아가는 마커는 "Is Spatially Loaded"를 끌 것.
 
 #pragma once
 
@@ -21,7 +21,7 @@ public:
 
 	FName GetLocationId() const { return LocationId; }
 
-	/** Finds a loaded marker by id. Returns nullptr when there is none. */
+	/** id로 로드된 마커를 찾음. 없으면 nullptr을 반환함. */
 	static ALocationMarker* Find(const UObject* WorldContextObject, FName InLocationId);
 
 protected:
@@ -38,7 +38,7 @@ private:
 	UPROPERTY(EditInstanceOnly, Category = "Emberlune|Location")
 	FName LocationId;
 
-	/** Publish Event.Location.Reached when the player walks in. */
+	/** 플레이어가 들어오면 Event.Location.Reached를 발행함. */
 	UPROPERTY(EditAnywhere, Category = "Emberlune|Location")
 	bool bNotifyPlayerArrival = true;
 };

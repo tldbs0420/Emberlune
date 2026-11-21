@@ -56,7 +56,7 @@ bool UEmberUIManagerSubsystem::EnsureLayout()
 		return false;
 	}
 
-	// The layout is rebuilt when the world changed under it.
+	// 레이아웃 아래에서 월드가 바뀌었으면 레이아웃을 다시 만듦.
 	if (PrimaryLayout && PrimaryLayout->GetWorld() == World && PrimaryLayout->IsInViewport())
 	{
 		return true;
@@ -104,7 +104,7 @@ void UEmberUIManagerSubsystem::PopScreen(UCommonActivatableWidget* Widget)
 {
 	if (Widget)
 	{
-		// The owning stack removes a deactivated widget and re-activates the one below it.
+		// 소유 스택이 비활성화된 위젯을 빼고 그 아래 위젯을 다시 활성화함.
 		Widget->DeactivateWidget();
 		UpdateInputMode();
 	}
@@ -214,7 +214,7 @@ bool UEmberUIManagerSubsystem::HandleBack()
 		return false;
 	}
 
-	// Nothing lies behind the title screen, so "back" does nothing there.
+	// 타이틀 화면 뒤에는 아무것도 없으므로 거기서 "뒤로"는 아무 일도 하지 않음.
 	if (const TWeakObjectPtr<UCommonActivatableWidget>* Title = ScreenInstances.Find(EEmberScreen::Title))
 	{
 		if (Title->Get() == Top)
@@ -223,8 +223,8 @@ bool UEmberUIManagerSubsystem::HandleBack()
 		}
 	}
 
-	// Every screen closes the same way. Screens that must clean up (dialogue: end it, settings: revert)
-	// do so in their "On Deactivated" event, so closing by key, button or code behaves identically.
+	// 모든 화면은 같은 방식으로 닫힘. 정리가 필요한 화면(대화: 종료, 설정: 되돌리기)은
+	// "On Deactivated" 이벤트에서 처리하므로 키, 버튼, 코드 어느 쪽으로 닫아도 똑같이 동작함.
 	Top->DeactivateWidget();
 
 	UpdateInputMode();
@@ -247,14 +247,14 @@ void UEmberUIManagerSubsystem::UpdateInputMode()
 	{
 		bUIOpen = bOpen;
 
-		// Only the active screen gets input; with none left, control returns to the game.
+		// 활성 화면만 입력을 받음. 남은 화면이 없으면 조작이 게임으로 돌아감.
 		if (AEmberPlayerController* PlayerController = Cast<AEmberPlayerController>(LocalPlayer->GetPlayerController(World)))
 		{
 			PlayerController->SetUIOpen(bOpen);
 		}
 	}
 
-	// Screens can also close themselves (back action), so the state is re-checked while any is open.
+	// 화면이 스스로 닫힐 수도 있으므로(뒤로 액션) 화면이 열려 있는 동안 상태를 다시 확인함.
 	FTimerManager& Timers = World->GetTimerManager();
 	if (bOpen && !Timers.IsTimerActive(InputModeTimer))
 	{

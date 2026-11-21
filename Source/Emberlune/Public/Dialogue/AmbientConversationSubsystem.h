@@ -1,6 +1,6 @@
-// Emberlune - Service layer. Mediator of NPC-to-NPC conversations: checks the start conditions, reserves the
-// participants, advances the speaking order and cleans up on end/interrupt. NPCs never talk to each other directly.
-// It is also a knowledge source of the NPC blackboard (writes bInConversation through the AI controller).
+// Emberlune - Service 계층. NPC 간 대화의 Mediator: 시작 조건을 확인하고, 참가자를 예약하고,
+// 말하는 순서를 진행하며, 종료/중단 시 정리함. NPC끼리 직접 대화하지 않음.
+// NPC 블랙보드의 지식 소스이기도 함 (AI 컨트롤러를 통해 bInConversation을 씀).
 
 #pragma once
 
@@ -14,14 +14,14 @@ class ANPCCharacter;
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnSubtitle, const FText&, Speaker, const FText&, Line, float, Duration);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnSubtitleCleared);
 
-/** One line as used at runtime (from FAmbientLineRow). */
+/** 런타임에서 쓰는 대사 한 줄 (FAmbientLineRow에서 만듦). */
 struct FAmbientLineDef
 {
 	FName Speaker;
 	FText Text;
 };
 
-/** A conversation as used at runtime (FAmbientConversationRow + its lines in order). */
+/** 런타임에서 쓰는 대화 (FAmbientConversationRow + 순서대로 정렬된 대사). */
 struct FAmbientConversationDef
 {
 	FName ConversationId;
@@ -31,7 +31,7 @@ struct FAmbientConversationDef
 	TArray<FAmbientLineDef> Lines;
 };
 
-/** A conversation that is currently running. Participants are in the same order as ParticipantIds. */
+/** 현재 진행 중인 대화. 참가자는 ParticipantIds와 같은 순서. */
 struct FActiveConversation
 {
 	FName ConversationId;
@@ -51,19 +51,23 @@ public:
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
 	virtual void Deinitialize() override;
 
-	/** NPCs announce themselves when they enter/leave the world (cell load/unload). */
+	/** NPC가 월드에 들어오거나 나갈 때(셀 로드/언로드) 스스로 알림. */
 	void RegisterNPC(ANPCCharacter* NPC);
 	void UnregisterNPC(ANPCCharacter* NPC);
 	ANPCCharacter* FindNPC(FName NPCId) const;
 
-	/** Starts the conversation when every start condition holds. */
+	/** 시작 조건이 모두 맞으면 대화를 시작함. */
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|Conversation")
 	bool TryStart(FName ConversationId);
 
-	/** Winds up the conversation NPC takes part in (e.g. the player starts talking to it). */
+	/** NPC가 참여 중인 대화를 마무리함 (예: 플레이어가 그 NPC에게 말을 검). */
 	void Interrupt(ANPCCharacter* NPC);
 
-	/** A line the player is close enough to hear. */
+	/** 대화 밖에서 Speaker가 하는 한 마디(인사, 작별). 플레이어가 충분히 가까우면
+	 *  자막으로 표시됨. Speaker가 대화 중이면 무시함. */
+	void SayLine(ANPCCharacter* Speaker, const FText& Line);
+
+	/** 플레이어가 들을 만큼 가까운 대사. */
 	UPROPERTY(BlueprintAssignable, Category = "Emberlune|Conversation")
 	FOnSubtitle OnSubtitle;
 
@@ -71,7 +75,7 @@ public:
 	FOnSubtitleCleared OnSubtitleCleared;
 
 private:
-	/** Reads the Conversation / ConversationLine tables and logs broken references. */
+	/** Conversation / ConversationLine 표를 읽고 깨진 참조를 로그로 남김. */
 	void LoadContent();
 
 	void ScanConversations();
@@ -81,28 +85,42 @@ private:
 	FActiveConversation* FindActive(FName ConversationId);
 	bool IsPlayerWithin(const FVector& Location, float Range) const;
 
+	/** 플레이어와 Actor 사이 거리(cm). 플레이어가 없으면 아주 큰 값. */
+	double DistanceToPlayer(const AActor* Actor) const;
+
+	/** 플레이어가 Speaker를 들을 수 있고 더 가까운 화자가 표시 중이 아니면 Line을 자막으로 보여 줌. */
+	void ShowHeardLine(ANPCCharacter* Speaker, const FText& Line, float Duration);
+
+	/** 플레이어가 화자의 소리가 들리지 않는 곳으로 가면 자막을 지움. */
+	void CheckSubtitleRange();
+
+	void ClearSubtitle();
+
 	TArray<FAmbientConversationDef> Conversations;
 	TMap<FName, int32> ConversationIndexById;
 
 	TMap<FName, TWeakObjectPtr<ANPCCharacter>> NPCsById;
 
-	/** An NPC can be in only one conversation at a time. */
+	/** NPC는 한 번에 하나의 대화에만 참여할 수 있음. */
 	TSet<TWeakObjectPtr<ANPCCharacter>> ReservedNPCs;
 
 	TArray<FActiveConversation> Active;
 
-	/** World time (seconds) at which each conversation last ended. */
+	/** 대화별로 마지막으로 끝난 월드 시간(초). */
 	TMap<FName, double> LastEndTimes;
 
 	FTimerHandle ScanTimer;
 
-	/** Subtitles are shown only within this distance of the speaker. */
-	float SubtitleRange = 1200.f;
+	/** 지금 표시 중인 자막의 화자(NPC 간 대사만)와 끝나는 시각(월드 초). */
+	TWeakObjectPtr<ANPCCharacter> SubtitleSpeaker;
+	double SubtitleEndTime = 0.0;
 
-	/** Conversations start only when the player is this close, so they are not spent unheard. */
+	FTimerHandle SubtitleRangeTimer;
+
+	/** 플레이어가 이만큼 가까울 때만 대화를 시작해서 아무도 못 듣는 대화를 소모하지 않게 함. */
 	float ActivationRange = 2500.f;
 
-	/** Seconds before the same conversation may start again. */
+	/** 같은 대화가 다시 시작되기까지의 초. */
 	float CooldownSeconds = 120.f;
 
 	float ScanInterval = 3.f;

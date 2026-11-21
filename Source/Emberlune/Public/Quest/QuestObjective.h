@@ -1,7 +1,7 @@
-// Emberlune - Service layer. Runtime progress of quests.
-//  UQuestObjective: one goal; knows its own condition and progress and decides whether an event is for it
-//                   (Information Expert, Polymorphism). A new goal type = one more subclass (OCP).
-//  UQuestInstance:  an accepted quest and its objectives.
+// Emberlune - Service 계층. 퀘스트의 런타임 진행 상황.
+//  UQuestObjective: 목표 하나. 자기 조건과 진행을 알고 이벤트가 자기 것인지 판단함
+//                   (Information Expert, Polymorphism). 새 목표 종류 = 하위 클래스 하나 추가 (OCP).
+//  UQuestInstance:  수락한 퀘스트와 그 목표들.
 
 #pragma once
 
@@ -20,10 +20,10 @@ class UQuestObjective : public UObject
 	GENERATED_BODY()
 
 public:
-	/** Factory: creates the subclass that matches the definition's type. */
+	/** 팩토리: 정의의 타입에 맞는 하위 클래스를 만듦. */
 	static UQuestObjective* Create(UObject* Outer, const FQuestObjectiveDef& Def);
 
-	/** Returns true when the event changed this objective's progress. */
+	/** 이벤트가 이 목표의 진행을 바꿨으면 true. */
 	virtual bool HandleEvent(const FGameEvent& Event) PURE_VIRTUAL(UQuestObjective::HandleEvent, return false;);
 
 	bool IsSatisfied() const { return CurrentCount >= GetRequiredCount(); }
@@ -32,11 +32,11 @@ public:
 	int32 GetRequiredCount() const { return bOneShot ? 1 : FMath::Max(1, RequiredCount); }
 	const FText& GetDescription() const { return Description; }
 
-	/** Used when restoring a save. */
+	/** 저장을 복원할 때 사용. */
 	void SetCurrentCount(int32 InCount) { CurrentCount = FMath::Clamp(InCount, 0, GetRequiredCount()); }
 
 protected:
-	/** Counts the event when it has the expected tag and targets this objective. */
+	/** 기대한 태그이고 이 목표를 대상으로 하면 이벤트를 셈. */
 	bool CountIfMatching(const FGameEvent& Event, const FGameplayTag& ExpectedTag);
 
 	UPROPERTY()
@@ -55,7 +55,7 @@ protected:
 	FText Description;
 };
 
-/** Reach an ALocationMarker. */
+/** ALocationMarker에 도착. */
 UCLASS()
 class UVisitLocationObjective : public UQuestObjective
 {
@@ -65,7 +65,7 @@ public:
 	virtual bool HandleEvent(const FGameEvent& Event) override;
 };
 
-/** Use an AInteractableActor. */
+/** AInteractableActor 사용. */
 UCLASS()
 class UInteractObjective : public UQuestObjective
 {
@@ -75,7 +75,7 @@ public:
 	virtual bool HandleEvent(const FGameEvent& Event) override;
 };
 
-/** Talk to an NPC. */
+/** NPC와 대화. */
 UCLASS()
 class UTalkToNPCObjective : public UQuestObjective
 {

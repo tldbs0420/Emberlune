@@ -23,7 +23,7 @@
 
 AEmberGameMode::AEmberGameMode()
 {
-	// Blueprint subclasses (BP_EmberGameMode) normally override these with Blueprint classes that have assets assigned.
+	// 보통은 블루프린트 하위 클래스(BP_EmberGameMode)가 에셋이 지정된 블루프린트 클래스로 덮어씀.
 	DefaultPawnClass = AEmberCharacter::StaticClass();
 	PlayerControllerClass = AEmberPlayerController::StaticClass();
 }
@@ -37,7 +37,7 @@ void AEmberGameMode::BeginPlay()
 		Save->RegisterParticipant(this);
 	}
 
-	// Covers the screen until the world is ready (already shown when we came from the menu).
+	// 월드가 준비될 때까지 화면을 가림 (메뉴에서 왔다면 이미 표시 중).
 	if (UEmberLoadingSubsystem* Loading = GetGameInstance()->GetSubsystem<UEmberLoadingSubsystem>())
 	{
 		Loading->ShowLoadingScreen();
@@ -54,7 +54,7 @@ void AEmberGameMode::BeginSession()
 	{
 		if (!LoadGame(Slot))
 		{
-			// Never drop the player into a fresh game silently when their save could not be read.
+			// 저장 파일을 읽지 못했을 때 아무 말 없이 새 게임으로 넘기지 않음.
 			UE_LOG(LogEmberlune, Warning, TEXT("[Game] Could not load slot '%s'; returning to the main menu."), *Slot);
 			ReturnToMainMenu();
 		}
@@ -76,7 +76,7 @@ void AEmberGameMode::ReturnToMainMenu()
 		}
 	}
 
-	// No menu level configured: fall back to a new game so the player is never stuck.
+	// 메뉴 레벨이 설정되지 않음: 플레이어가 갇히지 않게 새 게임으로 진행.
 	StartNewGame();
 }
 
@@ -89,7 +89,7 @@ void AEmberGameMode::WaitForStreamingThenReady()
 
 void AEmberGameMode::PollStreaming()
 {
-	// IsAllStreamingCompleted() is not const in the engine API.
+	// 엔진 API에서 IsAllStreamingCompleted()는 const가 아님.
 	UWorldPartitionSubsystem* WorldPartition = GetWorld()->GetSubsystem<UWorldPartitionSubsystem>();
 	const bool bStreamed = !WorldPartition || WorldPartition->IsAllStreamingCompleted();
 	const bool bTimedOut = FPlatformTime::Seconds() - StreamingWaitStart > MaxStreamingWaitSeconds;
@@ -115,7 +115,7 @@ void AEmberGameMode::SetPlayerFrozen(bool bFrozen)
 	const ACharacter* PlayerCharacter = PlayerController ? Cast<ACharacter>(PlayerController->GetPawn()) : nullptr;
 	if (UCharacterMovementComponent* Movement = PlayerCharacter ? PlayerCharacter->GetCharacterMovement() : nullptr)
 	{
-		// Without this the player could fall through ground that is not streamed in yet.
+		// 이게 없으면 아직 스트리밍되지 않은 땅을 뚫고 떨어질 수 있음.
 		if (bFrozen)
 		{
 			Movement->DisableMovement();
@@ -142,13 +142,13 @@ void AEmberGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 void AEmberGameMode::StartNewGame()
 {
-	// No double start: neither once running nor while the start is still streaming in.
+	// 중복 시작 금지: 이미 실행 중일 때도, 시작 스트리밍 중일 때도.
 	if (bWorldReady || GetWorldTimerManager().IsTimerActive(StreamingTimer))
 	{
 		return;
 	}
 
-	// Progress lives in GameInstance subsystems, so it has to be cleared explicitly for a new game.
+	// 진행 상황은 GameInstance 서브시스템에 있으므로 새 게임에서는 명시적으로 지워야 함.
 	if (const UGameInstance* GameInstance = GetGameInstance())
 	{
 		if (UQuestSubsystem* Quests = GameInstance->GetSubsystem<UQuestSubsystem>())
@@ -196,8 +196,8 @@ bool AEmberGameMode::LoadGame(const FString& Slot)
 	const bool bLoaded = Save->LoadGame(Slot);
 	PendingLoadSlot.Reset();
 
-	// A missing/damaged/incompatible file leaves everything as it was: never start from a partial state.
-	// A quick load inside a running game keeps control; the first load of a session waits for streaming.
+	// 파일이 없거나/손상됐거나/호환되지 않으면 모든 것을 그대로 둠: 일부만 불러온 상태로는 시작하지 않음.
+	// 게임 도중 퀵로드는 조작을 유지하고, 세션의 첫 로드는 스트리밍을 기다림.
 	if (bLoaded && !bWorldReady && !GetWorldTimerManager().IsTimerActive(StreamingTimer))
 	{
 		WaitForStreamingThenReady();

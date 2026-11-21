@@ -15,15 +15,15 @@ void AEmberMenuPlayerController::BeginPlay()
 		return;
 	}
 
-	// Cursor on. Keys must still reach the viewport, because CommonUI reads its UI actions
-	// (Back = Esc via the screens' IMC_UI) there; the menu has no gameplay bindings of its own.
+	// 커서 표시. CommonUI가 UI 액션(Back = 화면 IMC_UI의 Esc)을 뷰포트에서 읽으므로
+	// 키는 여전히 뷰포트에 전달돼야 함. 메뉴에는 자체 게임플레이 바인딩이 없음.
 	FInputModeGameAndUI Mode;
 	Mode.SetHideCursorDuringCapture(false);
 	Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
 	SetInputMode(Mode);
 	bShowMouseCursor = true;
 
-	// Opening the first screen also creates the primary layout of this level.
+	// 첫 화면을 열면 이 레벨의 PrimaryLayout도 만들어짐.
 	if (UEmberUIManagerSubsystem* UI = ULocalPlayer::GetSubsystem<UEmberUIManagerSubsystem>(GetLocalPlayer()))
 	{
 		UI->OpenScreen(EEmberScreen::Title);

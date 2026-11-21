@@ -7,8 +7,8 @@
 #include "Save/EmberSaveGame.h"
 #include "Save/SaveSubsystem.h"
 
-// ---------------------------------------------------------------- Debug console commands
-// Typed in the in-game console (` key) during PIE; they act on the world they are typed in.
+// ---------------------------------------------------------------- 디버그 콘솔 명령
+// PIE 중 게임 콘솔(` 키)에 입력하며, 입력한 월드에 적용됨.
 
 namespace
 {
@@ -176,7 +176,7 @@ void UWorldTimeSubsystem::SetTime(float Hour, int32 InDay)
 	Day = FMath::Max(1, InDay);
 	Phase = ComputePhase(CurrentHour);
 
-	// Everything that follows time re-reads it, whether or not the values actually changed.
+	// 시간을 따르는 모든 것이 값이 실제로 바뀌었든 아니든 다시 읽음.
 	OnDayChanged.Broadcast(Day);
 	OnHourChanged.Broadcast(FMath::FloorToInt(CurrentHour));
 	OnDayPhaseChanged.Broadcast(Phase);

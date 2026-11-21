@@ -1,5 +1,5 @@
-// Emberlune - Service layer. Blackboard "Control" / Observer: routes game events to subscribers
-// so that publishers (door, button, dialogue) never know who reacts (quest, UI).
+// Emberlune - Service 계층. Blackboard "Control" / Observer: 게임 이벤트를 구독자에게 전달해
+// 발행자(문, 버튼, 대화)가 누가 반응하는지(퀘스트, UI) 모르게 함.
 
 #pragma once
 
@@ -21,7 +21,7 @@ struct FGameEvent
 	UPROPERTY(BlueprintReadWrite, Category = "Emberlune|Event")
 	FName TargetId;
 
-	/** Not exposed to Blueprint: weak pointers are not a Blueprint type. */
+	/** 블루프린트에 노출하지 않음: 약한 포인터는 블루프린트 타입이 아님. */
 	UPROPERTY()
 	TWeakObjectPtr<AActor> Instigator;
 
@@ -44,7 +44,7 @@ class UGameEventSubsystem : public UGameInstanceSubsystem
 	GENERATED_BODY()
 
 public:
-	/** Delivers the event to listeners of its tag and of every parent tag. */
+	/** 이벤트를 그 태그와 모든 상위 태그의 구독자에게 전달함. */
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|Event")
 	void Publish(const FGameEvent& Event);
 
@@ -55,6 +55,6 @@ public:
 	void Unsubscribe(FGameplayTag Tag, const FGameEventListener& Delegate);
 
 private:
-	/** Listeners per event tag. Dynamic delegates hold weak references, so dead subscribers are skipped. */
+	/** 이벤트 태그별 구독자. 동적 델리게이트는 약한 참조라 죽은 구독자는 건너뜀. */
 	TMap<FGameplayTag, FOnGameEvent> Listeners;
 };

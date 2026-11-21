@@ -51,7 +51,7 @@ void USaveSubsystem::PruneParticipants()
 
 bool USaveSubsystem::SaveGame(const FString& Slot)
 {
-	// Duplicate requests are rejected while a write is in flight.
+	// 쓰기가 진행 중일 때 들어온 중복 요청은 거절함.
 	if (bIsSaving || !Storage || Slot.IsEmpty())
 	{
 		return false;
@@ -119,7 +119,7 @@ bool USaveSubsystem::LoadGame(const FString& Slot)
 	UEmberSaveGame* Data = Storage->Load(Slot);
 	if (!Data)
 	{
-		// Never start from a half-read state.
+		// 절반만 읽은 상태로는 절대 시작하지 않음.
 		OnLoadFinished.Broadcast(false, LOCTEXT("Corrupt", "The save file is damaged."));
 		return false;
 	}
@@ -146,8 +146,8 @@ bool USaveSubsystem::LoadGame(const FString& Slot)
 
 bool USaveSubsystem::MigrateSave(UEmberSaveGame& Data) const
 {
-	// Version 1 is the first format, so there is nothing older to convert yet.
-	// When the format changes: upgrade Data step by step here and set Data.SaveVersion = CurrentSaveVersion.
+	// 버전 1이 첫 포맷이라 아직 변환할 이전 버전이 없음.
+	// 포맷이 바뀌면: 여기서 Data를 단계별로 올리고 Data.SaveVersion = CurrentSaveVersion으로 설정.
 	return false;
 }
 

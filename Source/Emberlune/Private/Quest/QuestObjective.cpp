@@ -33,7 +33,7 @@ UQuestObjective* UQuestObjective::Create(UObject* Outer, const FQuestObjectiveDe
 
 bool UQuestObjective::CountIfMatching(const FGameEvent& Event, const FGameplayTag& ExpectedTag)
 {
-	// A finished (or one-shot) objective ignores repeats of the same event.
+	// 끝난(또는 1회성) 목표는 같은 이벤트가 반복돼도 무시함.
 	if (IsSatisfied() || !Event.EventTag.MatchesTag(ExpectedTag) || Event.TargetId != TargetId)
 	{
 		return false;

@@ -13,12 +13,12 @@
 ADayNightController::ADayNightController()
 {
 	PrimaryActorTick.bCanEverTick = true;
-	// The sky only needs to move smoothly, not every frame.
+	// 하늘은 매 프레임이 아니라 부드럽게만 움직이면 됨.
 	PrimaryActorTick.TickInterval = 0.05f;
 
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 
-	// The visible moon: placed in world space every tick, never casts or receives anything.
+	// 보이는 달: 매 틱 월드 공간에 배치되며, 그림자를 만들거나 받지 않음.
 	MoonDisc = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("MoonDisc"));
 	MoonDisc->SetupAttachment(RootComponent);
 	MoonDisc->SetUsingAbsoluteLocation(true);
@@ -59,7 +59,7 @@ void ADayNightController::BeginPlay()
 	{
 		Time->OnHourChanged.AddDynamic(this, &ADayNightController::HandleHourChanged);
 
-		// Start (and loaded games) immediately show the environment of the current time.
+		// 시작할 때(불러온 게임 포함) 현재 시각의 환경을 바로 보여 줌.
 		ApplyTime(Time->GetCurrentHour());
 		HandleHourChanged(FMath::FloorToInt(Time->GetCurrentHour()));
 	}
@@ -82,7 +82,7 @@ void ADayNightController::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
-	// Reads the same world time the NPC schedules use; only the interpolation between hours happens here.
+	// NPC 일정과 같은 월드 시간을 읽음. 여기서는 시각 사이의 보간만 함.
 	if (const UWorldTimeSubsystem* Time = GetWorld()->GetSubsystem<UWorldTimeSubsystem>())
 	{
 		ApplyTime(Time->GetCurrentHour());
@@ -111,13 +111,13 @@ void ADayNightController::HandleHourChanged(int32 Hour)
 
 FVector ADayNightController::ComputeSunDirection(float Hour) const
 {
-	// Compass axes derived from SunYaw: the light shines away from the sunrise point.
+	// SunYaw로부터 방위 축을 구함: 빛은 해 뜨는 지점의 반대 방향으로 비춤.
 	const FVector East = -FRotator(0.f, SunYaw, 0.f).Vector();
 	const FVector South = FRotator(0.f, 90.f, 0.f).RotateVector(East);
 	const FVector Up = FVector::UpVector;
 
-	// The sun circles once a day: 06:00 east horizon, 12:00 highest (leaning south by SunPathTilt),
-	// 18:00 west horizon, 00:00 lowest below the ground.
+	// 해는 하루에 한 바퀴 돎: 06:00 동쪽 지평선, 12:00 가장 높음(SunPathTilt만큼 남쪽으로 기울어짐),
+	// 18:00 서쪽 지평선, 00:00 땅 아래 가장 낮음.
 	const float Angle = FMath::DegreesToRadians((Hour - 6.f) / 24.f * 360.f);
 	const float Tilt = FMath::DegreesToRadians(SunPathTilt);
 	const FVector Zenith = Up * FMath::Cos(Tilt) + South * FMath::Sin(Tilt);
@@ -129,10 +129,10 @@ void ADayNightController::ApplyTime(float Hour)
 {
 	const FVector SunDirection = ComputeSunDirection(Hour);
 
-	// 1 when the sun path is highest, 0 at sunrise/sunset, negative at night.
+	// 해의 경로가 가장 높을 때 1, 일출/일몰 때 0, 밤에는 음수.
 	const float SunHeight = FMath::Sin(FMath::DegreesToRadians((Hour - 6.f) / 24.f * 360.f));
 
-	// Sun.
+	// 해.
 	const float SunIntensity = LightCurve
 		? LightCurve->GetFloatValue(Hour)
 		: FMath::Max(0.f, SunHeight) * MaxSunIntensity;
@@ -142,12 +142,12 @@ void ADayNightController::ApplyTime(float Hour)
 	}
 	SetLightIntensity(SunLight, SunIntensity);
 
-	// The moon (always full) is where the sun is 12 hours later: it rises in the east at dusk,
-	// crosses the southern sky at midnight and sets in the west at dawn.
+	// 달(항상 보름달)은 12시간 뒤 해가 있을 자리에 있음: 해 질 녘 동쪽에서 떠서
+	// 자정에 남쪽 하늘을 지나 새벽에 서쪽으로 짐.
 	const FVector MoonDirection = ComputeSunDirection(Hour + 12.f);
 	UpdateMoonDisc(MoonDirection);
 
-	// Moonlight: the moon's compass direction, but never from lower than MinMoonLightElevation.
+	// 달빛: 달의 방위를 따르되 MinMoonLightElevation보다 낮은 곳에서는 비추지 않음.
 	const float MinElevation = FMath::DegreesToRadians(MinMoonLightElevation);
 	FVector MoonLightDirection = MoonDirection;
 	if (FMath::Asin(FMath::Clamp(MoonLightDirection.Z, -1.f, 1.f)) < MinElevation)
@@ -157,7 +157,7 @@ void ADayNightController::ApplyTime(float Hour)
 		MoonLightDirection = Horizontal * FMath::Cos(MinElevation) + FVector::UpVector * FMath::Sin(MinElevation);
 	}
 
-	// Cross-fade: the moonlight is fading in while the sun is still up, so dusk is never black.
+	// 크로스페이드: 해가 아직 떠 있을 때 달빛이 서서히 들어오므로 해 질 녘이 새까맣지 않음.
 	const float MoonWeight = 1.f - FMath::SmoothStep(-TwilightBlend, TwilightBlend, SunHeight);
 	const float MoonIntensity = MoonWeight * MaxMoonIntensity;
 	if (MoonIntensity > KINDA_SMALL_NUMBER)
@@ -174,7 +174,7 @@ void ADayNightController::UpdateMoonDisc(const FVector& MoonDirection)
 		return;
 	}
 
-	// Below the horizon the terrain hides it anyway; hiding it avoids seeing it through gaps.
+	// 지평선 아래에서는 어차피 지형이 가림. 숨겨서 틈 사이로 보이는 것을 막음.
 	const bool bAboveHorizon = MoonDirection.Z > -0.05f;
 	MoonDisc->SetHiddenInGame(!bAboveHorizon);
 	if (!bAboveHorizon)
@@ -188,7 +188,7 @@ void ADayNightController::UpdateMoonDisc(const FVector& MoonDirection)
 		return;
 	}
 
-	// A plane of 100 cm, scaled so that it covers MoonAngularSize degrees at MoonDistance.
+	// 100 cm 평면을 MoonDistance에서 MoonAngularSize도를 덮도록 스케일함.
 	const float Diameter = 2.f * MoonDistance * FMath::Tan(FMath::DegreesToRadians(MoonAngularSize * 0.5f));
 	const float Scale = Diameter / 100.f;
 
@@ -205,7 +205,7 @@ void ADayNightController::AimLight(ADirectionalLight* Light, const FVector& Dire
 		return;
 	}
 
-	// Moving a directional light invalidates its cached shadows, so small moves are skipped.
+	// 디렉셔널 라이트를 움직이면 캐시된 그림자가 무효화되므로 작은 움직임은 건너뜀.
 	const bool bFirst = InOutLastDirection.IsNearlyZero();
 	const float CosStep = FMath::Cos(FMath::DegreesToRadians(StepDegrees));
 	if (!bFirst && FVector::DotProduct(InOutLastDirection, DirectionToSource) > CosStep)

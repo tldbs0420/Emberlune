@@ -3,6 +3,9 @@
 #include "Engine/DataTable.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
 #include "TimerManager.h"
 #include "Core/EmberConditions.h"
 #include "Core/EmberDataSettings.h"
@@ -27,13 +30,15 @@ void UDialogueSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		Save->RegisterParticipant(this);
 	}
 
-	// Quest progress changes which topics/responses are available.
+	// 퀘스트 진행에 따라 고를 수 있는 토픽/응답이 바뀜.
 	if (UQuestSubsystem* Quests = Collection.InitializeDependency<UQuestSubsystem>())
 	{
 		Quests->OnQuestUpdated.AddDynamic(this, &UDialogueSubsystem::HandleQuestUpdated);
 	}
 
 	LoadContent();
+
+	GetGameInstance()->GetTimerManager().SetTimer(GreetTimer, this, &UDialogueSubsystem::UpdateGreetings, GreetCheckInterval, true);
 }
 
 void UDialogueSubsystem::LoadContent()
@@ -53,7 +58,7 @@ void UDialogueSubsystem::LoadContent()
 		return;
 	}
 
-	// Topics (row name = TopicId).
+	// 토픽 (행 이름 = TopicId).
 	TopicTable->ForeachRow<FDialogueTopicRow>(TEXT("DialogueTopic"), [this](const FName& Key, const FDialogueTopicRow& Row)
 	{
 		FDialogueTopicDef& Def = Topics.AddDefaulted_GetRef();
@@ -63,6 +68,7 @@ void UDialogueSubsystem::LoadContent()
 		Def.Priority = Row.Priority;
 		Def.ChoiceTopicIds = EmberData::SplitNames(Row.Choices);
 		Def.bChoiceOnly = Row.bChoiceOnly;
+		Def.bGreeting = Row.bGreeting;
 		TopicIndexById.Add(Key, Topics.Num() - 1);
 
 		if (Row.NPCId.IsNone())
@@ -71,14 +77,14 @@ void UDialogueSubsystem::LoadContent()
 		}
 	});
 
-	// Lines, grouped by InfoId and sorted by Order.
+	// 대사: InfoId별로 묶고 Order로 정렬.
 	TMap<FName, TArray<const FDialogueLineRow*>> LinesByInfo;
 	LineTable->ForeachRow<FDialogueLineRow>(TEXT("DialogueLine"), [&LinesByInfo](const FName& Key, const FDialogueLineRow& Row)
 	{
 		LinesByInfo.FindOrAdd(Row.InfoId).Add(&Row);
 	});
 
-	// Responses (row name = InfoId).
+	// 응답 (행 이름 = InfoId).
 	int32 InfoCount = 0;
 	InfoTable->ForeachRow<FDialogueInfoRow>(TEXT("DialogueInfo"), [&](const FName& Key, const FDialogueInfoRow& Row)
 	{
@@ -148,11 +154,15 @@ void UDialogueSubsystem::LoadContent()
 
 void UDialogueSubsystem::Deinitialize()
 {
+	if (UGameInstance* GameInstance = GetGameInstance())
+	{
+		GameInstance->GetTimerManager().ClearTimer(GreetTimer);
+	}
 	EndDialogue();
 	Super::Deinitialize();
 }
 
-// ---------------------------------------------------------------- Data lookup
+// ---------------------------------------------------------------- 데이터 조회
 
 bool UDialogueSubsystem::PickInfo(FName TopicId, FDialogueInfoDef& OutInfo) const
 {
@@ -180,7 +190,7 @@ bool UDialogueSubsystem::PickInfo(FName TopicId, FDialogueInfoDef& OutInfo) cons
 			continue;
 		}
 
-		// Highest priority wins; on a tie a response not heard yet is preferred.
+		// 우선순위가 가장 높은 것이 선택되고, 같으면 아직 듣지 않은 응답을 우선.
 		const bool bBetter = !bFound
 			|| Info.Priority > BestPriority
 			|| (Info.Priority == BestPriority && bBestSaid && !bSaid);
@@ -219,18 +229,18 @@ TArray<FDialogueTopicView> UDialogueSubsystem::BuildTopicViews(FName NPCId, cons
 
 	for (const FDialogueTopicDef& Topic : Topics)
 	{
-		if (Topic.NPCId != NPCId)
+		if (Topic.NPCId != NPCId || Topic.bGreeting)
 		{
 			continue;
 		}
 
-		// Either the sub-choices of the last response, or the root list.
+		// 마지막 응답의 하위 선택지 또는 최상위 목록.
 		if (Choices.Num() > 0 ? !Choices.Contains(Topic.TopicId) : Topic.bChoiceOnly)
 		{
 			continue;
 		}
 
-		// A topic is offered only while it has a response whose conditions pass.
+		// 조건을 통과하는 응답이 있을 때만 토픽을 보여 줌.
 		FDialogueInfoDef Info;
 		if (!PickInfo(Topic.TopicId, Info))
 		{
@@ -258,10 +268,10 @@ TArray<FDialogueTopicView> UDialogueSubsystem::BuildTopicViews(FName NPCId, cons
 
 bool UDialogueSubsystem::HasAnyTopic(const ANPCCharacter* NPC) const
 {
-	return NPC && BuildTopicViews(NPC->GetNPCId(), TArray<FName>()).Num() > 0;
+	return NPC && BuildTopicViews(NPC->GetDialogueId(), TArray<FName>()).Num() > 0;
 }
 
-// ---------------------------------------------------------------- Flow
+// ---------------------------------------------------------------- 진행
 
 bool UDialogueSubsystem::StartDialogue(ANPCCharacter* NPC, AActor* Interactor)
 {
@@ -270,7 +280,7 @@ bool UDialogueSubsystem::StartDialogue(ANPCCharacter* NPC, AActor* Interactor)
 		return false;
 	}
 
-	// If the NPC is chatting with another NPC, that conversation is wound up first.
+	// NPC가 다른 NPC와 대화 중이면 그 대화를 먼저 정리함.
 	if (const UWorld* World = NPC->GetWorld())
 	{
 		if (UAmbientConversationSubsystem* Ambient = World->GetSubsystem<UAmbientConversationSubsystem>())
@@ -284,6 +294,8 @@ bool UDialogueSubsystem::StartDialogue(ANPCCharacter* NPC, AActor* Interactor)
 	ChoiceTopicIds.Reset();
 	CurrentTopics.Reset();
 	bIsSpeaking = false;
+	bSpeakingGreeting = false;
+	PendingTopicId = NAME_None;
 	LineIndex = INDEX_NONE;
 
 	NPC->SetTalking(true);
@@ -296,8 +308,49 @@ bool UDialogueSubsystem::StartDialogue(ANPCCharacter* NPC, AActor* Interactor)
 	GetGameInstance()->GetTimerManager().SetTimer(RangeTimer, this, &UDialogueSubsystem::CheckRange, 0.5f, true);
 
 	OnDialogueStarted.Broadcast(NPC);
+
+	// NPC가 먼저 인사함. 다가올 때 이미 인사했다면 생략. 토픽 목록은
+	// 인사가 끝나면 이어짐 (FinishResponse).
+	const bool bAlreadyGreeted = GetGreetState(NPC) == ENPCGreetState::Greeted;
+	GreetStates.Add(NPC, ENPCGreetState::Greeted);
+
+	// NPC가 인사하는 중에도 토픽 목록은 바로 사용할 수 있음.
 	RefreshTopics();
+	if (!bAlreadyGreeted)
+	{
+		PlayGreeting(NPC->GetDialogueId());
+	}
 	return true;
+}
+
+bool UDialogueSubsystem::PlayGreeting(FName NPCId)
+{
+	for (const FDialogueTopicDef& Topic : Topics)
+	{
+		if (Topic.NPCId != NPCId || !Topic.bGreeting)
+		{
+			continue;
+		}
+
+		FDialogueInfoDef Info;
+		if (PickInfo(Topic.TopicId, Info))
+		{
+			PlayResponse(Topic.TopicId, Info);
+			bSpeakingGreeting = true;
+			return true;
+		}
+	}
+	return false;
+}
+
+void UDialogueSubsystem::PlayResponse(FName TopicId, const FDialogueInfoDef& Info)
+{
+	CurrentInfo = Info;
+	CurrentTopicId = TopicId;
+	LineIndex = INDEX_NONE;
+	bIsSpeaking = true;
+
+	AdvanceLine();
 }
 
 void UDialogueSubsystem::RefreshTopics()
@@ -308,13 +361,13 @@ void UDialogueSubsystem::RefreshTopics()
 		return;
 	}
 
-	CurrentTopics = BuildTopicViews(NPC->GetNPCId(), ChoiceTopicIds);
+	CurrentTopics = BuildTopicViews(NPC->GetDialogueId(), ChoiceTopicIds);
 
-	// None of the offered choices is available (any more): fall back to the root list.
+	// 제시한 선택지가 (더 이상) 하나도 없으면 최상위 목록으로 돌아감.
 	if (CurrentTopics.Num() == 0 && ChoiceTopicIds.Num() > 0)
 	{
 		ChoiceTopicIds.Reset();
-		CurrentTopics = BuildTopicViews(NPC->GetNPCId(), ChoiceTopicIds);
+		CurrentTopics = BuildTopicViews(NPC->GetDialogueId(), ChoiceTopicIds);
 	}
 
 	OnTopicsChanged.Broadcast(CurrentTopics);
@@ -322,12 +375,12 @@ void UDialogueSubsystem::RefreshTopics()
 
 void UDialogueSubsystem::SelectTopic(FName TopicId)
 {
-	if (!ActiveNPC.IsValid() || bIsSpeaking)
+	if (!ActiveNPC.IsValid() || (bIsSpeaking && !bSpeakingGreeting))
 	{
 		return;
 	}
 
-	// Only topics that are on the current list can be chosen.
+	// 현재 목록에 있는 토픽만 고를 수 있음.
 	const bool bOffered = CurrentTopics.ContainsByPredicate([TopicId](const FDialogueTopicView& View)
 	{
 		return View.TopicId == TopicId;
@@ -339,12 +392,14 @@ void UDialogueSubsystem::SelectTopic(FName TopicId)
 		return;
 	}
 
-	CurrentInfo = Info;
-	CurrentTopicId = TopicId;
-	LineIndex = INDEX_NONE;
-	bIsSpeaking = true;
+	// 인사 중에 고른 토픽: 인사가 끝나는 대로 대답함 (FinishResponse).
+	if (bIsSpeaking)
+	{
+		PendingTopicId = TopicId;
+		return;
+	}
 
-	AdvanceLine();
+	PlayResponse(TopicId, Info);
 }
 
 void UDialogueSubsystem::AdvanceLine()
@@ -381,6 +436,7 @@ void UDialogueSubsystem::AdvanceLine()
 void UDialogueSubsystem::FinishResponse()
 {
 	bIsSpeaking = false;
+	bSpeakingGreeting = false;
 	LineIndex = INDEX_NONE;
 
 	const FDialogueInfoDef Finished = CurrentInfo;
@@ -390,7 +446,7 @@ void UDialogueSubsystem::FinishResponse()
 
 	SaidInfoIds.Add(Finished.InfoId);
 
-	// e.g. Event.Quest.Accept / Event.Quest.Report: the quest system reacts; dialogue does not know quests.
+	// 예: Event.Quest.Accept / Event.Quest.Report. 퀘스트 시스템이 반응하고, 대화는 퀘스트를 모름.
 	if (Finished.EventTag.IsValid())
 	{
 		if (UGameEventSubsystem* Events = GetGameInstance()->GetSubsystem<UGameEventSubsystem>())
@@ -406,8 +462,22 @@ void UDialogueSubsystem::FinishResponse()
 
 	if (Finished.bGoodbye)
 	{
+		// 방금 작별 인사를 했으니 이후 멀어질 때는 조용히 있음.
+		GreetStates.Add(ActiveNPC, ENPCGreetState::Departed);
 		EndDialogue();
 		return;
+	}
+
+	// NPC가 인사하는 동안 고른 토픽에 지금 대답함.
+	if (!PendingTopicId.IsNone())
+	{
+		const FName Pending = PendingTopicId;
+		PendingTopicId = NAME_None;
+		SelectTopic(Pending);
+		if (bIsSpeaking)
+		{
+			return;
+		}
 	}
 
 	const FDialogueTopicDef* Topic = FindTopic(FinishedTopicId);
@@ -427,7 +497,7 @@ void UDialogueSubsystem::EndDialogue()
 	AActor* Interactor = ActiveInteractor.Get();
 	const bool bWasActive = ActiveNPC.IsValid() || ActiveNPC.IsStale();
 
-	// Clear all per-dialogue state first so nothing is left over for the next dialogue.
+	// 대화별 상태를 먼저 모두 지워 다음 대화에 남는 것이 없게 함.
 	ActiveNPC.Reset();
 	ActiveInteractor.Reset();
 	ChoiceTopicIds.Reset();
@@ -436,6 +506,8 @@ void UDialogueSubsystem::EndDialogue()
 	CurrentTopicId = NAME_None;
 	LineIndex = INDEX_NONE;
 	bIsSpeaking = false;
+	bSpeakingGreeting = false;
+	PendingTopicId = NAME_None;
 
 	if (!bWasActive)
 	{
@@ -456,7 +528,7 @@ void UDialogueSubsystem::EndDialogue()
 		NPC->GetSchedule()->ApplyCurrentSchedule();
 	}
 
-	// Subscribers (screen, subtitles, input lock) are always told, even if the NPC is already gone.
+	// 구독자(화면, 자막, 입력 잠금)에게는 NPC가 이미 사라졌어도 항상 알림.
 	OnDialogueEnded.Broadcast(NPC);
 
 	if (!NPCId.IsNone())
@@ -471,12 +543,119 @@ void UDialogueSubsystem::EndDialogue()
 	}
 }
 
+ENPCGreetState UDialogueSubsystem::GetGreetState(const ANPCCharacter* NPC) const
+{
+	const ENPCGreetState* State = GreetStates.Find(TWeakObjectPtr<ANPCCharacter>(const_cast<ANPCCharacter*>(NPC)));
+	return State ? *State : ENPCGreetState::None;
+}
+
+bool UDialogueSubsystem::FindGreetingText(FName NPCId, bool bFarewell, FText& OutText)
+{
+	for (const FDialogueTopicDef& Topic : Topics)
+	{
+		if (Topic.NPCId != NPCId || (!bFarewell && !Topic.bGreeting))
+		{
+			continue;
+		}
+
+		FDialogueInfoDef Info;
+		if (!PickInfo(Topic.TopicId, Info) || Info.bGoodbye != bFarewell || Info.Lines.Num() == 0)
+		{
+			continue;
+		}
+
+		TArray<FString> Parts;
+		for (const FText& Line : Info.Lines)
+		{
+			Parts.Add(Line.ToString());
+		}
+		OutText = FText::FromString(FString::Join(Parts, TEXT(" ")));
+		SaidInfoIds.Add(Info.InfoId);
+		return true;
+	}
+	return false;
+}
+
+void UDialogueSubsystem::SayAloud(ANPCCharacter* NPC, const FText& Text) const
+{
+	UWorld* World = NPC ? NPC->GetWorld() : nullptr;
+	if (UAmbientConversationSubsystem* Ambient = World ? World->GetSubsystem<UAmbientConversationSubsystem>() : nullptr)
+	{
+		Ambient->SayLine(NPC, Text);
+	}
+}
+
+void UDialogueSubsystem::UpdateGreetings()
+{
+	const UGameInstance* GameInstance = GetGameInstance();
+	const APlayerController* PlayerController = GameInstance ? GameInstance->GetFirstLocalPlayerController() : nullptr;
+	const APawn* Player = PlayerController ? PlayerController->GetPawn() : nullptr;
+	UWorld* World = Player ? Player->GetWorld() : nullptr;
+	if (!World)
+	{
+		return;
+	}
+
+	// 언로드된 NPC는 잊음.
+	for (auto It = GreetStates.CreateIterator(); It; ++It)
+	{
+		if (!It->Key.IsValid())
+		{
+			It.RemoveCurrent();
+		}
+	}
+
+	const FVector PlayerLocation = Player->GetActorLocation();
+	const double MinFrontDot = FMath::Cos(FMath::DegreesToRadians(static_cast<double>(GreetFrontAngle)));
+
+	for (TActorIterator<ANPCCharacter> It(World); It; ++It)
+	{
+		ANPCCharacter* NPC = *It;
+		// 대화 중인 NPC는 대화 쪽에서 처리함.
+		if (NPC == ActiveNPC.Get())
+		{
+			continue;
+		}
+
+		const FVector ToPlayer = PlayerLocation - NPC->GetActorLocation();
+		const double DistSq = ToPlayer.SizeSquared2D();
+		const ENPCGreetState State = GetGreetState(NPC);
+
+		if (State == ENPCGreetState::None)
+		{
+			const bool bNear = DistSq <= FMath::Square(static_cast<double>(GreetRadius));
+			const bool bInFront = FVector::DotProduct(NPC->GetActorForwardVector().GetSafeNormal2D(), ToPlayer.GetSafeNormal2D()) >= MinFrontDot;
+			if (bNear && bInFront && !ActiveNPC.IsValid() && !NPC->IsInAmbientConversation())
+			{
+				FText Greeting;
+				if (FindGreetingText(NPC->GetDialogueId(), false, Greeting))
+				{
+					SayAloud(NPC, Greeting);
+				}
+				GreetStates.Add(NPC, ENPCGreetState::Greeted);
+			}
+		}
+		else if (DistSq > FMath::Square(static_cast<double>(FarewellRadius)))
+		{
+			if (State == ENPCGreetState::Greeted && !ActiveNPC.IsValid())
+			{
+				FText Farewell;
+				if (FindGreetingText(NPC->GetDialogueId(), true, Farewell))
+				{
+					SayAloud(NPC, Farewell);
+				}
+			}
+			GreetStates.Remove(NPC);
+		}
+	}
+}
+
 void UDialogueSubsystem::CheckRange()
 {
 	const ANPCCharacter* NPC = ActiveNPC.Get();
 	const AActor* Interactor = ActiveInteractor.Get();
 
-	// The NPC was unloaded or the player walked away.
+	// NPC가 언로드됐거나 플레이어가 멀어짐.
 	if (!NPC || (Interactor && FVector::DistSquared(NPC->GetActorLocation(), Interactor->GetActorLocation()) > FMath::Square(MaxDialogueDistance)))
 	{
 		EndDialogue();
@@ -497,7 +676,7 @@ void UDialogueSubsystem::ResetAll()
 	SaidInfoIds.Reset();
 }
 
-// ---------------------------------------------------------------- Save
+// ---------------------------------------------------------------- 저장
 
 void UDialogueSubsystem::WriteTo(UEmberSaveGame& Out)
 {

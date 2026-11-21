@@ -16,7 +16,7 @@ void UQuestSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		Save->RegisterParticipant(this);
 	}
 
-	// Every game event passes through here; objectives decide which ones matter to them.
+	// 모든 게임 이벤트가 여기를 지나감. 어떤 이벤트가 중요한지는 목표가 정함.
 	if (UGameEventSubsystem* Events = Collection.InitializeDependency<UGameEventSubsystem>())
 	{
 		FGameEventListener Listener;
@@ -46,7 +46,7 @@ void UQuestSubsystem::LoadContent()
 		QuestsById.Add(Key, Row);
 	});
 
-	// Objectives grouped by QuestId and sorted by Order; that order is also the save order.
+	// 목표는 QuestId별로 묶고 Order로 정렬. 이 순서가 저장 순서이기도 함.
 	TMap<FName, TArray<const FQuestObjectiveRow*>> RowsByQuest;
 	ObjectiveTable->ForeachRow<FQuestObjectiveRow>(TEXT("QuestObjective"), [&RowsByQuest](const FName& Key, const FQuestObjectiveRow& Row)
 	{
@@ -122,7 +122,7 @@ UQuestInstance* UQuestSubsystem::CreateInstance(FName QuestId)
 
 bool UQuestSubsystem::AcceptQuest(FName QuestId)
 {
-	// No duplicate accept, no re-accepting a finished quest.
+	// 중복 수락 금지, 끝난 퀘스트 재수락 금지.
 	if (ActiveQuests.Contains(QuestId) || CompletedQuestIds.Contains(QuestId))
 	{
 		return false;
@@ -157,7 +157,7 @@ EQuestResult UQuestSubsystem::TryComplete(FName QuestId)
 		return EQuestResult::ObjectivesRemaining;
 	}
 
-	// Moving the id from active to completed makes a repeated report a no-op.
+	// id를 진행 중에서 완료로 옮기므로 같은 보고가 반복돼도 아무 일 없음.
 	ActiveQuests.Remove(QuestId);
 	CompletedQuestIds.Add(QuestId);
 	OnQuestUpdated.Broadcast(QuestId);
@@ -199,7 +199,7 @@ void UQuestSubsystem::HandleGameEvent(const FGameEvent& Event)
 		}
 	}
 
-	// Broadcast after the loop: a listener may accept/complete quests.
+	// 루프가 끝난 뒤 알림: 구독자가 퀘스트를 수락/완료할 수 있음.
 	for (const FName& QuestId : ChangedQuests)
 	{
 		OnQuestUpdated.Broadcast(QuestId);
@@ -274,7 +274,7 @@ void UQuestSubsystem::ResetAll()
 	}
 }
 
-// ---------------------------------------------------------------- Save
+// ---------------------------------------------------------------- 저장
 
 void UQuestSubsystem::WriteTo(UEmberSaveGame& Out)
 {
@@ -326,7 +326,7 @@ void UQuestSubsystem::ReadFrom(const UEmberSaveGame& In)
 			continue;
 		}
 
-		// Definitions come from the table; only the counts come from the save.
+		// 정의는 테이블에서, 개수만 저장 파일에서 가져옴.
 		if (!QuestsById.Contains(Data.QuestId))
 		{
 			UE_LOG(LogEmberlune, Warning, TEXT("[Quest] Saved quest '%s' no longer exists; skipped."), *Data.QuestId.ToString());
