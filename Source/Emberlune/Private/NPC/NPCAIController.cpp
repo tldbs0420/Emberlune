@@ -2,6 +2,7 @@
 #include "BehaviorTree/BehaviorTree.h"
 #include "BehaviorTree/BlackboardComponent.h"
 #include "Emberlune.h"
+#include "Navigation/CrowdFollowingComponent.h"
 #include "NPC/NPCCharacter.h"
 #include "NPC/NPCScheduleComponent.h"
 
@@ -10,7 +11,8 @@ const FName ANPCAIController::Key_ActivityTag(TEXT("ActivityTag"));
 const FName ANPCAIController::Key_InConversation(TEXT("bInConversation"));
 const FName ANPCAIController::Key_RetryDelay(TEXT("RetryDelay"));
 
-ANPCAIController::ANPCAIController()
+ANPCAIController::ANPCAIController(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer.SetDefaultSubobjectClass<UCrowdFollowingComponent>(TEXT("PathFollowingComponent")))
 {
 	WanderRadiusByActivity.Add(TEXT("Work"), 300.f);
 	WanderRadiusByActivity.Add(TEXT("Idle"), 600.f);
@@ -22,6 +24,13 @@ ANPCAIController::ANPCAIController()
 void ANPCAIController::OnPossess(APawn* InPawn)
 {
 	Super::OnPossess(InPawn);
+
+	// 같은 길을 가는 NPC들이 한 줄로 겹치지 않게 서로 비킴.
+	if (UCrowdFollowingComponent* Crowd = Cast<UCrowdFollowingComponent>(GetPathFollowingComponent()))
+	{
+		Crowd->SetCrowdSeparation(true);
+		Crowd->SetCrowdSeparationWeight(CrowdSeparationWeight);
+	}
 
 	if (!BehaviorTreeAsset || !RunBehaviorTree(BehaviorTreeAsset))
 	{

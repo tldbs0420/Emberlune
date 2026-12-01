@@ -21,8 +21,12 @@ struct FBTNPCMoveMemory
 	/** 0보다 크면 이 초만큼 기다린 뒤 다음 구간을 요청함 (TickTask에서 줄어듦). */
 	float ContinueDelay = 0.f;
 
-	/** 현재 구간의 목표가 최종 목적지 자체임 (웨이포인트가 아님). */
+	/** 현재 구간의 목표가 그 구간의 목적지 자체임 (내비메시가 없어 끊어 가는 중간 지점이 아님). */
 	bool bGoalIsTarget = false;
+
+	/** 길을 따라 들르는 지점 (URoadNetworkSubsystem). 다 들르면 최종 목적지로 감. */
+	TArray<FVector> Route;
+	int32 RouteIndex = 0;
 };
 
 UCLASS(Abstract)

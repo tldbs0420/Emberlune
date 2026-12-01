@@ -24,7 +24,8 @@ class ANPCAIController : public AAIController
 	GENERATED_BODY()
 
 public:
-	ANPCAIController();
+	/** 경로 추종을 Detour Crowd로 바꿔 NPC끼리 서로 비켜 걷게 함. */
+	ANPCAIController(const FObjectInitializer& ObjectInitializer);
 
 	/** 현재 일정 항목의 목적지와 활동을 블랙보드에 씀. 값이 같으면 BT는 지금 경로를 유지함. */
 	void SetScheduleTarget(const FVector& Location, FName Activity);
@@ -61,6 +62,10 @@ private:
 	 *  목록에 없거나 0인 활동(예: Sleep)은 제자리에 있음. */
 	UPROPERTY(EditDefaultsOnly, Category = "Emberlune|AI")
 	TMap<FName, float> WanderRadiusByActivity;
+
+	/** 다른 NPC와 간격을 벌리는 힘 (Detour Crowd 분리). 클수록 멀찍이 떨어져 걸음. */
+	UPROPERTY(EditDefaultsOnly, Category = "Emberlune|AI", meta = (ClampMin = "0"))
+	float CrowdSeparationWeight = 3.f;
 
 	bool bPausedForConversation = false;
 };

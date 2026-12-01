@@ -65,11 +65,14 @@ EBTNodeResult::Type UBTTask_NPCMoveBase::RequestMove(UBehaviorTreeComponent& Own
 void UBTTask_NPCMoveBase::OnMessage(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, FName Message, int32 RequestID, bool bSuccess)
 {
 	FBTNPCMoveMemory* Memory = CastInstanceNodeMemory<FBTNPCMoveMemory>(NodeMemory);
-	if (Message == UBrainComponent::AIMessage_MoveFinished && Memory->MoveRequestID.IsEquivalent(RequestID)
-		&& OwnerComp.GetTaskStatus(this) == EBTTaskStatus::Active)
+	if (Message == UBrainComponent::AIMessage_MoveFinished && OwnerComp.GetTaskStatus(this) == EBTTaskStatus::Active)
 	{
-		Memory->MoveRequestID = FAIRequestID::InvalidRequest;
-		OnMoveFinished(OwnerComp, *Memory, bSuccess);
+		// 다음 구간을 이미 요청해서 끝난(중단된) 이전 요청의 메시지는 무시.
+		if (Memory->MoveRequestID.IsEquivalent(RequestID))
+		{
+			Memory->MoveRequestID = FAIRequestID::InvalidRequest;
+			OnMoveFinished(OwnerComp, *Memory, bSuccess);
+		}
 		return;
 	}
 

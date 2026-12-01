@@ -85,6 +85,8 @@ void ANPCCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 
+	GetCharacterMovement()->MaxWalkSpeed *= 1.f + FMath::FRandRange(-WalkSpeedVariation, WalkSpeedVariation);
+
 	const UDataTable* Table = UEmberDataSettings::Get()->NPCTable.LoadSynchronous();
 	if (Table && !NPCId.IsNone() && !Table->FindRow<FNPCRow>(NPCId, TEXT("NPC"), false))
 	{

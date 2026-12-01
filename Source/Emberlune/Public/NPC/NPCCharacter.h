@@ -75,6 +75,10 @@ private:
 	UPROPERTY(EditAnywhere, Category = "Emberlune|NPC")
 	FText TalkBusyPrompt;
 
+	/** 걷기 속도를 NPC마다 ±이 비율만큼 다르게 함 (같은 길을 가도 간격이 벌어짐). */
+	UPROPERTY(EditAnywhere, Category = "Emberlune|NPC", meta = (ClampMin = "0", ClampMax = "0.5"))
+	float WalkSpeedVariation = 0.1f;
+
 	UPROPERTY(VisibleAnywhere, Category = "Emberlune|Components")
 	TObjectPtr<UNPCScheduleComponent> ScheduleComponent;
 
