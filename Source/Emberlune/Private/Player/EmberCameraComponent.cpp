@@ -57,6 +57,14 @@ void UEmberCameraComponent::ToggleMode()
 	}
 }
 
+void UEmberCameraComponent::AddZoom(float Amount)
+{
+	if (CurrentMode)
+	{
+		CurrentMode->AddZoom(Amount);
+	}
+}
+
 void UEmberCameraComponent::SetModeById(ECameraModeId ModeId, bool bInstant)
 {
 	for (int32 Index = 0; Index < Modes.Num(); ++Index)
@@ -118,6 +126,8 @@ void UEmberCameraComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 	{
 		return;
 	}
+
+	CurrentMode->UpdateMode(DeltaTime);
 
 	FEmberCameraView Target;
 	CurrentMode->ComputeView(Character, Target);

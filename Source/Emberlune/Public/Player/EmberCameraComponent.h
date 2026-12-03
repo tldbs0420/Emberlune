@@ -28,6 +28,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|Camera")
 	void SetModeById(ECameraModeId ModeId, bool bInstant);
 
+	/** 지금 시점을 확대/축소함. 양수 = 가까이. 1인칭에서는 아무 일도 없음. */
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Camera")
+	void AddZoom(float Amount);
+
 	UFUNCTION(BlueprintPure, Category = "Emberlune|Camera")
 	ECameraModeId GetCurrentModeId() const;
 

@@ -65,6 +65,7 @@ private:
 	void OnSprintCompleted(const FInputActionValue& Value);
 	void OnInteract(const FInputActionValue& Value);
 	void OnToggleView(const FInputActionValue& Value);
+	void OnZoom(const FInputActionValue& Value);
 	void OnMenu(const FInputActionValue& Value);
 	void OnQuestLog(const FInputActionValue& Value);
 	void OnInventory(const FInputActionValue& Value);
@@ -101,6 +102,10 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Emberlune|Input")
 	TObjectPtr<UInputAction> ToggleViewAction;
+
+	/** 마우스 휠 (Axis1D). 위로 굴리면 양수 = 확대. */
+	UPROPERTY(EditDefaultsOnly, Category = "Emberlune|Input")
+	TObjectPtr<UInputAction> ZoomAction;
 
 	/** 메뉴를 열거나, 화면이 열려 있으면 뒤로 가기 / 맨 위 화면 닫기. */
 	UPROPERTY(EditDefaultsOnly, Category = "Emberlune|Input")

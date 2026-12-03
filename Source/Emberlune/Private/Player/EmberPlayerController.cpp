@@ -120,6 +120,10 @@ void AEmberPlayerController::SetupInputComponent()
 	{
 		Input->BindAction(ToggleViewAction, ETriggerEvent::Started, this, &AEmberPlayerController::OnToggleView);
 	}
+	if (ZoomAction)
+	{
+		Input->BindAction(ZoomAction, ETriggerEvent::Triggered, this, &AEmberPlayerController::OnZoom);
+	}
 	if (MenuAction)
 	{
 		Input->BindAction(MenuAction, ETriggerEvent::Started, this, &AEmberPlayerController::OnMenu);
@@ -349,6 +353,18 @@ void AEmberPlayerController::OnToggleView(const FInputActionValue& Value)
 	if (AEmberCharacter* EmberCharacter = GetEmberCharacter())
 	{
 		EmberCharacter->GetEmberCamera()->ToggleMode();
+	}
+}
+
+void AEmberPlayerController::OnZoom(const FInputActionValue& Value)
+{
+	if (bInputLocked)
+	{
+		return;
+	}
+	if (AEmberCharacter* EmberCharacter = GetEmberCharacter())
+	{
+		EmberCharacter->GetEmberCamera()->AddZoom(Value.Get<float>());
 	}
 }
 

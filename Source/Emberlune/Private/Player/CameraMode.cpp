@@ -43,7 +43,7 @@ void UThirdPersonCameraMode::ComputeView(const ACharacter* Owner, FEmberCameraVi
 {
 	const FRotator ControlRotation = Owner->GetControlRotation();
 	const FVector Pivot = Owner->GetActorLocation() + FVector(0.f, 0.f, PivotHeight);
-	const FVector Desired = Pivot - ControlRotation.Vector() * ArmLength;
+	const FVector Desired = Pivot - ControlRotation.Vector() * CurrentArmLength;
 
 	FVector Location = Desired;
 
@@ -65,10 +65,28 @@ void UThirdPersonCameraMode::ComputeView(const ACharacter* Owner, FEmberCameraVi
 
 void UThirdPersonCameraMode::OnEnter(ACharacter* Owner)
 {
+	if (TargetArmLength <= 0.f)
+	{
+		TargetArmLength = FMath::Clamp(ArmLength, MinArmLength, MaxArmLength);
+	}
+	CurrentArmLength = TargetArmLength;
+	ArmLengthVelocity = 0.f;
+
 	// 몸은 이동 방향으로 돌고 카메라는 자유롭게 공전함.
 	Owner->bUseControllerRotationYaw = false;
 	if (UCharacterMovementComponent* Movement = Owner->GetCharacterMovement())
 	{
 		Movement->bOrientRotationToMovement = true;
 	}
+}
+
+void UThirdPersonCameraMode::UpdateMode(float DeltaTime)
+{
+	// FInterpTo는 첫 프레임이 가장 빨라 확 튀므로, 속도까지 이어지는 감쇠 스프링을 씀.
+	FMath::CriticallyDampedSmoothing(CurrentArmLength, ArmLengthVelocity, TargetArmLength, 0.f, DeltaTime, ZoomSmoothTime);
+}
+
+void UThirdPersonCameraMode::AddZoom(float Amount)
+{
+	TargetArmLength = FMath::Clamp(TargetArmLength * FMath::Pow(1.f + ZoomStep, -Amount), MinArmLength, MaxArmLength);
 }
