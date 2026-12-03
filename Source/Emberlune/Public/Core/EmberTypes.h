@@ -55,7 +55,18 @@ enum class EEmberScreen : uint8
 	Settings,
 	Dialogue,
 	QuestLog,
-	Inventory
+	Inventory,
+	/** 탭으로 나뉜 게임 중 메뉴 (퀘스트 / 시스템 / 옵션). */
+	GameMenu
+};
+
+/** GameMenu의 탭. */
+UENUM(BlueprintType)
+enum class EEmberMenuTab : uint8
+{
+	Quests,
+	System,
+	Options
 };
 
 /** 영속 오브젝트의 바뀐 상태를 담은 작은 기록 (Memento). 소유 셀이 언로드돼도 유지됨. */

@@ -260,6 +260,59 @@ TArray<FQuestObjectiveView> UQuestSubsystem::GetObjectiveViews(FName QuestId) co
 	return Views;
 }
 
+void UQuestSubsystem::SetQuestTracked(FName QuestId, bool bTracked)
+{
+	if (bTracked)
+	{
+		UntrackedQuestIds.Remove(QuestId);
+	}
+	else
+	{
+		UntrackedQuestIds.Add(QuestId);
+	}
+	OnQuestUpdated.Broadcast(QuestId);
+}
+
+TArray<FName> UQuestSubsystem::GetTrackedQuestIds() const
+{
+	return GetActiveQuestIds().FilterByPredicate([this](const FName& QuestId) { return IsQuestTracked(QuestId); });
+}
+
+bool UQuestSubsystem::GetCurrentTarget(FName QuestId, EQuestObjectiveType& OutType, FName& OutTargetId, FName& OutLastVisited) const
+{
+	OutLastVisited = NAME_None;
+
+	const TObjectPtr<UQuestInstance>* Found = ActiveQuests.Find(QuestId);
+	const TArray<FQuestObjectiveDef>* Defs = ObjectivesByQuest.Find(QuestId);
+	if (!Found || !*Found || !Defs)
+	{
+		return false;
+	}
+
+	// 정의와 목표 인스턴스는 같은 순서 (CreateInstance 참고).
+	const int32 Count = FMath::Min(Defs->Num(), (*Found)->Objectives.Num());
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		const UQuestObjective* Objective = (*Found)->Objectives[Index];
+		const FQuestObjectiveDef& Def = (*Defs)[Index];
+		if (Objective && !Objective->IsSatisfied())
+		{
+			OutType = Def.ObjectiveType;
+			OutTargetId = Def.TargetId;
+			return true;
+		}
+		if (Def.ObjectiveType == EQuestObjectiveType::VisitLocation)
+		{
+			OutLastVisited = Def.TargetId;
+		}
+	}
+
+	const FQuestRow* Row = QuestsById.Find(QuestId);
+	OutType = EQuestObjectiveType::TalkToNPC;
+	OutTargetId = Row ? Row->ReportNPC : NAME_None;
+	return !OutTargetId.IsNone();
+}
+
 void UQuestSubsystem::ResetAll()
 {
 	TArray<FName> Affected = GetActiveQuestIds();
@@ -267,6 +320,7 @@ void UQuestSubsystem::ResetAll()
 
 	ActiveQuests.Reset();
 	CompletedQuestIds.Reset();
+	UntrackedQuestIds.Reset();
 
 	for (const FName& QuestId : Affected)
 	{
@@ -279,6 +333,7 @@ void UQuestSubsystem::ResetAll()
 void UQuestSubsystem::WriteTo(UEmberSaveGame& Out)
 {
 	Out.QuestProgress.Reset();
+	Out.UntrackedQuestIds = UntrackedQuestIds;
 
 	for (const TPair<FName, TObjectPtr<UQuestInstance>>& Pair : ActiveQuests)
 	{
@@ -311,6 +366,7 @@ void UQuestSubsystem::ReadFrom(const UEmberSaveGame& In)
 
 	ActiveQuests.Reset();
 	CompletedQuestIds.Reset();
+	UntrackedQuestIds = In.UntrackedQuestIds;
 
 	for (const FQuestSaveData& Data : In.QuestProgress)
 	{

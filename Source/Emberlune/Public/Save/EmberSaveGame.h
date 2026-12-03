@@ -34,6 +34,10 @@ public:
 	UPROPERTY(SaveGame)
 	TArray<FQuestSaveData> QuestProgress;
 
+	/** HUD 표시를 끈 퀘스트. 이 값이 없는 예전 저장은 모두 표시함. */
+	UPROPERTY(SaveGame)
+	TSet<FName> UntrackedQuestIds;
+
 	/** 저장할 때 로드되지 않았던 영역의 기록도 포함함. */
 	UPROPERTY(SaveGame)
 	TMap<FGuid, FObjectStateRecord> ObjectStates;

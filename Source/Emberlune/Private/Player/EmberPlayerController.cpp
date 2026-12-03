@@ -363,7 +363,7 @@ void AEmberPlayerController::OnMenu(const FInputActionValue& Value)
 	// 화면이 열려 있으면 이 키는 "뒤로", 아니면 메뉴를 엶.
 	if (!UI->HandleBack() && !LockReasons.Contains(EmberInputLock::WorldNotReady))
 	{
-		UI->OpenScreen(EEmberScreen::Settings);
+		UI->ToggleGameMenu(EEmberMenuTab::System);
 	}
 }
 
@@ -375,7 +375,7 @@ void AEmberPlayerController::OnQuestLog(const FInputActionValue& Value)
 	}
 	if (UEmberUIManagerSubsystem* UI = ULocalPlayer::GetSubsystem<UEmberUIManagerSubsystem>(GetLocalPlayer()))
 	{
-		UI->ToggleScreen(EEmberScreen::QuestLog, QuestLogAction);
+		UI->ToggleGameMenu(EEmberMenuTab::Quests, QuestLogAction);
 	}
 }
 

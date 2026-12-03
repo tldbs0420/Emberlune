@@ -74,6 +74,23 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Emberlune|Quest")
 	TArray<FQuestObjectiveView> GetObjectiveViews(FName QuestId) const;
 
+	/** HUD와 나침반에 표시할지. 새로 받은 퀘스트는 표시함. */
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|Quest")
+	void SetQuestTracked(FName QuestId, bool bTracked);
+
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Quest")
+	bool IsQuestTracked(FName QuestId) const { return ActiveQuests.Contains(QuestId) && !UntrackedQuestIds.Contains(QuestId); }
+
+	/** 표시 중인 진행 퀘스트. */
+	UFUNCTION(BlueprintPure, Category = "Emberlune|Quest")
+	TArray<FName> GetTrackedQuestIds() const;
+
+	/**
+	 * 지금 해야 할 일의 대상: 끝나지 않은 첫 목표. 모두 끝났으면 보고할 NPC(TalkToNPC).
+	 * OutLastVisited는 바로 앞에서 끝낸 장소 목표 (대상이 아직 로드되지 않았을 때 대신 안내할 곳).
+	 */
+	bool GetCurrentTarget(FName QuestId, EQuestObjectiveType& OutType, FName& OutTargetId, FName& OutLastVisited) const;
+
 	/** 모든 것을 잊음 (새 게임). */
 	void ResetAll();
 
@@ -102,4 +119,8 @@ private:
 
 	UPROPERTY()
 	TSet<FName> CompletedQuestIds;
+
+	/** 플레이어가 표시를 끈 퀘스트. */
+	UPROPERTY()
+	TSet<FName> UntrackedQuestIds;
 };

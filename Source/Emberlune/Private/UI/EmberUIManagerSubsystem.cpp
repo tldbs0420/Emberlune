@@ -180,6 +180,12 @@ void UEmberUIManagerSubsystem::ToggleScreen(EEmberScreen Screen, const UInputAct
 		}))));
 }
 
+void UEmberUIManagerSubsystem::ToggleGameMenu(EEmberMenuTab Tab, const UInputAction* ToggleAction)
+{
+	RequestedMenuTab = Tab;
+	ToggleScreen(EEmberScreen::GameMenu, ToggleAction);
+}
+
 bool UEmberUIManagerSubsystem::IsScreenOpen(EEmberScreen Screen) const
 {
 	const TWeakObjectPtr<UCommonActivatableWidget>* Existing = ScreenInstances.Find(Screen);

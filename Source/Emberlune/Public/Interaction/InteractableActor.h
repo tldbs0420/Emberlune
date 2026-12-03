@@ -34,6 +34,8 @@ public:
 
 	bool IsActivated() const { return bIsActivated; }
 
+	FName GetTargetId() const { return TargetId; }
+
 protected:
 	virtual void PostInitializeComponents() override;
 

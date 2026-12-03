@@ -21,6 +21,7 @@ public:
 	ATravelDoor();
 
 	FName GetDoorId() const { return DoorId; }
+	FName GetDestinationDoorId() const { return DestinationDoorId; }
 
 	/** 이 문으로 들어온 플레이어가 서는 곳. */
 	FTransform GetArrivalTransform() const;

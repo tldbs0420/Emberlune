@@ -20,6 +20,7 @@
 #include "Interaction/TravelDoor.h"
 #include "Kismet/GameplayStatics.h"
 #include "Player/EmberGameMode.h"
+#include "Quest/QuestMarkerSubsystem.h"
 #include "Quest/QuestSubsystem.h"
 #include "Save/SaveSubsystem.h"
 #include "Tests/AutomationCommon.h"
@@ -88,6 +89,14 @@ namespace TempleTest
 	FQuat GetLeverPose(const AButtonActor* Lever)
 	{
 		return Lever->FindComponentByClass<UStaticMeshComponent>()->GetRelativeRotation().Quaternion();
+	}
+
+	/** 나침반이 가리키는 곳에서 Expected까지의 거리 (cm). */
+	float MarkerError(const FVector& Expected)
+	{
+		FVector Location;
+		const UQuestMarkerSubsystem* Markers = GetWorld()->GetSubsystem<UQuestMarkerSubsystem>();
+		return Markers->FindQuestLocation(Quest, GetPlayer()->GetActorLocation(), Location) ? FVector::Dist(Location, Expected) : TNumericLimits<float>::Max();
 	}
 
 	/** 바닥이 로드될 때까지 떨어지지 않게 붙잡은 채 옮김. */
@@ -166,6 +175,8 @@ bool FTempleQuestAndSaveTest::RunTest(const FString& Parameters)
 
 		GetGameSubsystem<UGameEventSubsystem>()->Publish(FGameEvent(EmberTags::Event_Quest_Accept, Quest, GetPlayer()));
 		TestTrue(TEXT("Quest accepted"), GetGameSubsystem<UQuestSubsystem>()->IsQuestActive(Quest));
+		TestTrue(TEXT("Compass points to the temple"), MarkerError(ALocationMarker::Find(GetWorld(), TEXT("Temple"))->GetActorLocation()) < 1.f);
+		TestTrue(TEXT("New quest is tracked"), GetGameSubsystem<UQuestSubsystem>()->IsQuestTracked(Quest));
 		PlacePlayer(ALocationMarker::Find(GetWorld(), TEXT("Temple"))->GetActorLocation());
 		return true;
 	});
@@ -177,6 +188,7 @@ bool FTempleQuestAndSaveTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("Visit objective done"), Views.Num() == 2 && Views[0].bCompleted && !Views[1].bCompleted);
 
 		ATravelDoor* Outer = ATravelDoor::Find(GetWorld(), TEXT("TempleOuter"));
+		TestTrue(TEXT("Compass points to the temple door"), MarkerError(Outer->GetActorLocation()) < 1.f);
 		GetPlayer()->SetActorLocation(Outer->GetArrivalTransform().GetLocation(), false, nullptr, ETeleportType::TeleportPhysics);
 		GetPlayer()->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
 		Outer->Interact(GetPlayer());
@@ -194,6 +206,7 @@ bool FTempleQuestAndSaveTest::RunTest(const FString& Parameters)
 
 		// 3. 레버를 당김.
 		AButtonActor* Lever = FindLever();
+		TestTrue(TEXT("Compass points to the lever inside"), MarkerError(Lever->GetActorLocation()) < 1.f);
 		FText Reason;
 		TestTrue(TEXT("Lever can be pulled during the quest"), Lever->CanInteract(GetPlayer(), Reason));
 		Lever->Interact(GetPlayer());
@@ -210,6 +223,9 @@ bool FTempleQuestAndSaveTest::RunTest(const FString& Parameters)
 		FText Reason;
 		TestFalse(TEXT("Lever can't be pulled twice"), Lever->CanInteract(GetPlayer(), Reason));
 		TestTrue(TEXT("All objectives done"), GetGameSubsystem<UQuestSubsystem>()->AreObjectivesDone(Quest));
+
+		TestTrue(TEXT("Compass points to the way out"), MarkerError(ATravelDoor::Find(GetWorld(), TEXT("TempleInner"))->GetActorLocation()) < 1.f);
+		GetGameSubsystem<UQuestSubsystem>()->SetQuestTracked(Quest, false);
 
 		// 4. 사원 안에서 저장.
 		State->SavedLocation = GetPlayer()->GetActorLocation();
@@ -249,6 +265,7 @@ bool FTempleQuestAndSaveTest::RunTest(const FString& Parameters)
 		const AButtonActor* Lever = FindLever();
 		TestTrue(TEXT("Lever is still activated"), Lever->IsActivated());
 		TestTrue(TEXT("Lever shows the activated pose"), GetLeverPose(Lever).AngularDistance(State->ActivatedPose) < 0.05f);
+		TestFalse(TEXT("Untracked choice restored"), GetGameSubsystem<UQuestSubsystem>()->IsQuestTracked(Quest));
 		TestTrue(TEXT("Quest progress restored"), GetGameSubsystem<UQuestSubsystem>()->AreObjectivesDone(Quest));
 
 		const float Hour = GetWorld()->GetSubsystem<UWorldTimeSubsystem>()->GetCurrentHour();

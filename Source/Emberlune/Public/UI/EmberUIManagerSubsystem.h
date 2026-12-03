@@ -50,6 +50,14 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Emberlune|UI")
 	bool IsScreenOpen(EEmberScreen Screen) const;
 
+	/** 게임 메뉴를 Tab이 선택된 상태로 열거나, 열려 있으면 닫음. */
+	UFUNCTION(BlueprintCallable, Category = "Emberlune|UI")
+	void ToggleGameMenu(EEmberMenuTab Tab, const UInputAction* ToggleAction = nullptr);
+
+	/** 메뉴를 연 키가 원한 탭. 메뉴 화면이 On Activated에서 읽음. */
+	UFUNCTION(BlueprintPure, Category = "Emberlune|UI")
+	EEmberMenuTab GetRequestedMenuTab() const { return RequestedMenuTab; }
+
 	/** 맨 위 화면에서 "뒤로". 열린 화면이 없으면 false를 반환함. */
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|UI")
 	bool HandleBack();
@@ -80,6 +88,8 @@ private:
 
 	/** "같은 키로 닫기" 바인딩. 위젯이 풀링되므로 다시 추가하기 전에 이전 바인딩을 지움. */
 	TMap<EEmberScreen, FUIActionBindingHandle> ToggleBindings;
+
+	EEmberMenuTab RequestedMenuTab = EEmberMenuTab::Quests;
 
 	bool bUIOpen = false;
 
