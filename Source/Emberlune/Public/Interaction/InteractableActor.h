@@ -11,6 +11,7 @@
 #include "InteractableActor.generated.h"
 
 class UPersistentStateComponent;
+class UPointLightComponent;
 class USceneComponent;
 class UStaticMeshComponent;
 
@@ -83,6 +84,10 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Emberlune|Interaction")
 	FText ConditionFailedText;
 
+	/** 1회용 오브젝트를 이미 썼을 때 표시함. 예: "이미 당겨진 레버다". */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Emberlune|Interaction")
+	FText AlreadyUsedText;
+
 private:
 	void PublishEvent(AActor* Interactor);
 };
@@ -124,7 +129,8 @@ private:
 	float CurrentAngle = 0.f;
 };
 
-/** 다른 오브젝트를 작동시키는 버튼/레버. */
+/** 다른 오브젝트를 작동시키는 버튼/레버. 쓰면 메시가 넘어가고 표시등 색이 바뀌어 작동 전후가 구분됨.
+ *  상태는 bIsActivated로 저장되며, 복원할 때는 움직임 없이 최종 자세로 나타남. */
 UCLASS()
 class AButtonActor : public AInteractableActor
 {
@@ -133,14 +139,52 @@ class AButtonActor : public AInteractableActor
 public:
 	AButtonActor();
 
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void OnConstruction(const FTransform& Transform) override;
+
 protected:
 	virtual void DoInteract(AActor* Interactor) override;
+	virtual void ApplyState(const FObjectStateRecord& Record) override;
 
 private:
+	/** bIsActivated에 맞는 자세로 바꿈. bInstant가 false면 MoveSeconds 동안 움직임. */
+	void UpdateVisual(bool bInstant);
+
+	/** MoveAlpha(0 = 작동 전, 1 = 작동 후)를 메시 회전에 적용함. */
+	void ApplyPose();
+
 	UPROPERTY(VisibleAnywhere, Category = "Emberlune|Components")
 	TObjectPtr<UStaticMeshComponent> ButtonMesh;
+
+	/** 작동 전후를 색으로 알리는 빛. StatusLightIntensity가 0이면 꺼짐. */
+	UPROPERTY(VisibleAnywhere, Category = "Emberlune|Components")
+	TObjectPtr<UPointLightComponent> StatusLight;
 
 	/** 버튼을 쓰면 ReceiveActivation()을 받는 오브젝트들. */
 	UPROPERTY(EditInstanceOnly, Category = "Emberlune|Button")
 	TArray<TObjectPtr<AActor>> LinkedTargets;
+
+	/** 작동 전 메시의 회전. */
+	UPROPERTY(EditAnywhere, Category = "Emberlune|Button")
+	FRotator IdleRotation = FRotator::ZeroRotator;
+
+	/** 작동 후 메시의 회전. IdleRotation과 같으면 움직이지 않음. */
+	UPROPERTY(EditAnywhere, Category = "Emberlune|Button")
+	FRotator ActivatedRotation = FRotator::ZeroRotator;
+
+	/** 넘어가는 데 걸리는 초. */
+	UPROPERTY(EditAnywhere, Category = "Emberlune|Button", meta = (ClampMin = "0"))
+	float MoveSeconds = 0.8f;
+
+	/** 표시등 밝기 (칸델라). */
+	UPROPERTY(EditAnywhere, Category = "Emberlune|Button", meta = (ClampMin = "0"))
+	float StatusLightIntensity = 0.f;
+
+	UPROPERTY(EditAnywhere, Category = "Emberlune|Button")
+	FLinearColor IdleLightColor = FLinearColor(1.f, 0.15f, 0.05f);
+
+	UPROPERTY(EditAnywhere, Category = "Emberlune|Button")
+	FLinearColor ActivatedLightColor = FLinearColor(0.2f, 0.55f, 1.f);
+
+	float MoveAlpha = 0.f;
 };

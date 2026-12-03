@@ -1,4 +1,5 @@
 #include "Interaction/InteractableActor.h"
+#include "Components/PointLightComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/GameInstance.h"
@@ -23,6 +24,7 @@ AInteractableActor::AInteractableActor()
 	EventTag = EmberTags::Event_Interact;
 	InteractionPrompt = LOCTEXT("DefaultPrompt", "Use");
 	ConditionFailedText = LOCTEXT("ConditionFailed", "You can't use this yet.");
+	AlreadyUsedText = LOCTEXT("AlreadyUsed", "Already used.");
 }
 
 void AInteractableActor::PostInitializeComponents()
@@ -38,7 +40,7 @@ bool AInteractableActor::CanInteract(AActor* Interactor, FText& OutReason) const
 {
 	if (bOneShot && bIsActivated)
 	{
-		OutReason = LOCTEXT("AlreadyUsed", "Already used.");
+		OutReason = AlreadyUsedText;
 		return false;
 	}
 
@@ -186,15 +188,35 @@ void ADoorActor::ApplyState(const FObjectStateRecord& Record)
 
 AButtonActor::AButtonActor()
 {
+	// 넘어가는 동안에만 틱함.
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = false;
+
 	ButtonMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ButtonMesh"));
 	ButtonMesh->SetupAttachment(RootComponent);
 
+	StatusLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("StatusLight"));
+	StatusLight->SetupAttachment(RootComponent);
+	StatusLight->SetRelativeLocation(FVector(0.f, 0.f, 160.f));
+	StatusLight->IntensityUnits = ELightUnits::Candelas;
+	StatusLight->SetAttenuationRadius(700.f);
+	StatusLight->SetCastShadows(false);
+
 	InteractionPrompt = LOCTEXT("ButtonPrompt", "Press");
+}
+
+void AButtonActor::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+
+	// 에디터에서도 bIsActivated에 맞는 자세로 보임.
+	UpdateVisual(true);
 }
 
 void AButtonActor::DoInteract(AActor* Interactor)
 {
 	bIsActivated = true;
+	UpdateVisual(false);
 
 	// 버튼은 퀘스트나 UI를 모름: 상태만 바꾸고, 이벤트 발행은 부모 클래스가 함.
 	for (AActor* Target : LinkedTargets)
@@ -204,6 +226,53 @@ void AButtonActor::DoInteract(AActor* Interactor)
 			Interactable->ReceiveActivation(this);
 		}
 	}
+}
+
+void AButtonActor::ApplyState(const FObjectStateRecord& Record)
+{
+	Super::ApplyState(Record);
+
+	// 복원된 레버는 애니메이션 없이 최종 자세로 나타남 (새 게임이면 작동 전 자세로 돌아감).
+	UpdateVisual(true);
+}
+
+void AButtonActor::UpdateVisual(bool bInstant)
+{
+	StatusLight->SetIntensity(StatusLightIntensity);
+	StatusLight->SetVisibility(StatusLightIntensity > 0.f);
+	StatusLight->SetLightColor(bIsActivated ? ActivatedLightColor : IdleLightColor);
+
+	if (bInstant || MoveSeconds <= 0.f)
+	{
+		MoveAlpha = bIsActivated ? 1.f : 0.f;
+		ApplyPose();
+		SetActorTickEnabled(false);
+	}
+	else
+	{
+		SetActorTickEnabled(true);
+	}
+}
+
+void AButtonActor::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	const float TargetAlpha = bIsActivated ? 1.f : 0.f;
+	MoveAlpha = FMath::FInterpConstantTo(MoveAlpha, TargetAlpha, DeltaSeconds, 1.f / FMath::Max(MoveSeconds, KINDA_SMALL_NUMBER));
+	ApplyPose();
+
+	if (FMath::IsNearlyEqual(MoveAlpha, TargetAlpha))
+	{
+		SetActorTickEnabled(false);
+	}
+}
+
+void AButtonActor::ApplyPose()
+{
+	// 무거운 레버처럼 천천히 움직이기 시작해서 천천히 멈춤.
+	const float Eased = FMath::InterpEaseInOut(0.f, 1.f, MoveAlpha, 2.f);
+	ButtonMesh->SetRelativeRotation(FQuat::Slerp(IdleRotation.Quaternion(), ActivatedRotation.Quaternion(), Eased));
 }
 
 #undef LOCTEXT_NAMESPACE
