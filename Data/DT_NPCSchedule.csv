@@ -17,11 +17,11 @@ Villager_Noon,Villager,12,14,SmithHome,Idle
 Villager_Afternoon,Villager,14,20,Market,Roam
 Villager_Evening,Villager,20,22,ElderHome,Idle
 Villager_Night,Villager,22,7,ElderHome,Sleep
-Guard_Day,Guard,6,18,Cave,Work
+Guard_Day,Guard,6,18,Temple,Work
 Guard_Night,Guard,18,6,Market,Patrol
 Guard2_Day,Guard2,6,18,Market,Patrol
 Guard2_Evening,Guard2,18,0,Forge,Patrol
 Guard2_Night,Guard2,0,6,ElderHome,Patrol
 Guard3_Day,Guard3,6,14,Market,Patrol
 Guard3_Evening,Guard3,14,22,SmithHome,Patrol
-Guard3_Night,Guard3,22,6,Cave,Patrol
+Guard3_Night,Guard3,22,6,Temple,Patrol

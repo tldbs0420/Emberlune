@@ -1,3 +1,3 @@
 ﻿---,QuestId,Order,ObjectiveType,TargetId,RequiredCount,bOneShot,Description
-Q_Cave_1,Q_Cave,1,VisitLocation,Cave,1,TRUE,북쪽 동굴 찾기
-Q_Cave_2,Q_Cave,2,Interact,CaveLever,1,TRUE,레버 당기기
+Q_Temple_1,Q_Temple,1,VisitLocation,Temple,1,TRUE,숲 속 사원 찾기
+Q_Temple_2,Q_Temple,2,Interact,TempleLever,1,TRUE,수로 레버 당기기

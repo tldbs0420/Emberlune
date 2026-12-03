@@ -3,7 +3,7 @@ T_Elder_Greet,Elder,,10,,FALSE,TRUE
 T_Elder_Quest,Elder,도울 일이 있을까요?,5,T_Elder_Accept; T_Elder_Decline,FALSE,FALSE
 T_Elder_Accept,Elder,제가 하겠습니다.,2,,TRUE,FALSE
 T_Elder_Decline,Elder,지금은 어렵겠네요.,1,,TRUE,FALSE
-T_Elder_Report,Elder,동굴의 레버 말인데요...,8,,FALSE,FALSE
+T_Elder_Report,Elder,사원의 레버 말인데요...,8,,FALSE,FALSE
 T_Elder_Bye,Elder,안녕히 계세요.,-10,,FALSE,FALSE
 T_Smith_Greet,Smith,,10,,FALSE,TRUE
 T_Smith_Bye,Smith,수고하세요.,-10,,FALSE,FALSE
@@ -14,5 +14,5 @@ T_Villager_Greet,Villager,,10,,FALSE,TRUE
 T_Villager_Elder,Villager,촌장님은 어떤 분이에요?,5,,FALSE,FALSE
 T_Villager_Bye,Villager,그럼 이만.,-10,,FALSE,FALSE
 T_Guard_Greet,Guard,,10,,FALSE,TRUE
-T_Guard_Cave,Guard,동굴은 위험한가요?,5,,FALSE,FALSE
+T_Guard_Temple,Guard,사원은 위험한가요?,5,,FALSE,FALSE
 T_Guard_Bye,Guard,수고하세요.,-10,,FALSE,FALSE

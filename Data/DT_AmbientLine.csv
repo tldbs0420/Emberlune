@@ -15,11 +15,11 @@ C_Merchant_Smith_Noon_2,C_Merchant_Smith_Noon,2,Smith,"내일까지 해 줄게, 
 C_Merchant_Smith_Noon_3,C_Merchant_Smith_Noon,3,Merchant,역시 마을에서 제일 바쁜 사람이로군.
 C_Guard2_Guard3_Day_1,C_Guard2_Guard3_Day,1,Guard3,"토마스, 오늘은 별일 없나?"
 C_Guard2_Guard3_Day_2,C_Guard2_Guard3_Day,2,Guard2,조용해. 장날이라 사람만 많을 뿐이지.
-C_Guard2_Guard3_Day_3,C_Guard2_Guard3_Day,3,Guard3,가렛은 또 동굴 앞이겠군.
+C_Guard2_Guard3_Day_3,C_Guard2_Guard3_Day,3,Guard3,가렛은 또 사원 앞이겠군.
 C_Guard2_Guard3_Day_4,C_Guard2_Guard3_Day,4,Guard2,그 친구는 거기가 집이라니까.
 C_Elder_Guard2_Day_1,C_Elder_Guard2_Day,1,Elder,"수고가 많네, 토마스."
 C_Elder_Guard2_Day_2,C_Elder_Guard2_Day,2,Guard2,촌장님도 나와 계셨군요.
-C_Elder_Guard2_Day_3,C_Elder_Guard2_Day,3,Elder,밤에는 동굴 쪽도 잘 살펴 주게.
+C_Elder_Guard2_Day_3,C_Elder_Guard2_Day,3,Elder,밤에는 사원 쪽도 잘 살펴 주게.
 C_Elder_Guard2_Day_4,C_Elder_Guard2_Day,4,Guard2,걱정 마십시오.
 C_Villager_Smith_Evening_1,C_Villager_Smith_Evening,1,Villager,"사라 언니, 오늘도 대장간에 있다 왔어요?"
 C_Villager_Smith_Evening_2,C_Villager_Smith_Evening,2,Smith,"응, 손에 쇳가루가 가득이야."
@@ -31,10 +31,10 @@ C_Merchant_Guard3_Day_3,C_Merchant_Guard3_Day,3,Guard3,"하하, 원래 장사가
 C_Elder_Merchant_Day_1,C_Elder_Merchant_Day,1,Merchant,"촌장님, 다음 장에는 남쪽에서 소금이 들어온답니다."
 C_Elder_Merchant_Day_2,C_Elder_Merchant_Day,2,Elder,반가운 소식이로군. 겨울 준비에 꼭 필요하지.
 C_Elder_Merchant_Day_3,C_Elder_Merchant_Day,3,Merchant,넉넉히 떼어 두겠습니다.
-C_Villager_Guard2_Day_1,C_Villager_Guard2_Day,1,Villager,"토마스 아저씨, 동굴에 정말 괴물이 있어요?"
+C_Villager_Guard2_Day_1,C_Villager_Guard2_Day,1,Villager,"토마스 아저씨, 사원에 정말 괴물이 있어요?"
 C_Villager_Guard2_Day_2,C_Villager_Guard2_Day,2,Guard2,소문일 뿐이야. 그래도 혼자 가면 안 된다.
 C_Villager_Guard2_Day_3,C_Villager_Guard2_Day,3,Villager,"알겠어요, 알겠어요."
-C_Elder_Guard_Evening_1,C_Elder_Guard_Evening,1,Guard,"촌장님, 동굴 쪽은 오늘도 조용했습니다."
+C_Elder_Guard_Evening_1,C_Elder_Guard_Evening,1,Guard,"촌장님, 사원 쪽은 오늘도 조용했습니다."
 C_Elder_Guard_Evening_2,C_Elder_Guard_Evening,2,Elder,"수고했네, 가렛. 밤에도 부탁하네."
 C_Elder_Guard_Evening_3,C_Elder_Guard_Evening,3,Guard,맡겨 주십시오.
 C_Elder_Villager_Night_1,C_Elder_Villager_Night,1,Villager,"아버지, 저녁은 드셨어요?"

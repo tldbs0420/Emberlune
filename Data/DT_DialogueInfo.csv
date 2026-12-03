@@ -1,12 +1,12 @@
 ﻿---,TopicId,Conditions,Priority,bSayOnce,bGoodbye,EventTag,EventTargetId
 I_Elder_Greet,T_Elder_Greet,,0,FALSE,FALSE,,
-I_Elder_Quest_Offer,T_Elder_Quest,QuestNotStarted:Q_Cave,0,FALSE,FALSE,,
-I_Elder_Quest_Active,T_Elder_Quest,QuestActive:Q_Cave,0,FALSE,FALSE,,
-I_Elder_Quest_Done,T_Elder_Quest,QuestCompleted:Q_Cave,0,FALSE,FALSE,,
-I_Elder_Accept,T_Elder_Accept,QuestNotStarted:Q_Cave,0,FALSE,FALSE,Event.Quest.Accept,Q_Cave
-I_Elder_Decline,T_Elder_Decline,QuestNotStarted:Q_Cave,0,FALSE,FALSE,,
-I_Elder_Report_Done,T_Elder_Report,QuestReady:Q_Cave,10,FALSE,FALSE,Event.Quest.Report,Q_Cave
-I_Elder_Report_NotYet,T_Elder_Report,QuestActive:Q_Cave,0,FALSE,FALSE,,
+I_Elder_Quest_Offer,T_Elder_Quest,QuestNotStarted:Q_Temple,0,FALSE,FALSE,,
+I_Elder_Quest_Active,T_Elder_Quest,QuestActive:Q_Temple,0,FALSE,FALSE,,
+I_Elder_Quest_Done,T_Elder_Quest,QuestCompleted:Q_Temple,0,FALSE,FALSE,,
+I_Elder_Accept,T_Elder_Accept,QuestNotStarted:Q_Temple,0,FALSE,FALSE,Event.Quest.Accept,Q_Temple
+I_Elder_Decline,T_Elder_Decline,QuestNotStarted:Q_Temple,0,FALSE,FALSE,,
+I_Elder_Report_Done,T_Elder_Report,QuestReady:Q_Temple,10,FALSE,FALSE,Event.Quest.Report,Q_Temple
+I_Elder_Report_NotYet,T_Elder_Report,QuestActive:Q_Temple,0,FALSE,FALSE,,
 I_Elder_Bye,T_Elder_Bye,,0,FALSE,TRUE,,
 I_Smith_Greet,T_Smith_Greet,,0,FALSE,FALSE,,
 I_Smith_Bye,T_Smith_Bye,,0,FALSE,TRUE,,
@@ -17,5 +17,5 @@ I_Villager_Greet,T_Villager_Greet,,0,FALSE,FALSE,,
 I_Villager_Elder,T_Villager_Elder,,0,FALSE,FALSE,,
 I_Villager_Bye,T_Villager_Bye,,0,FALSE,TRUE,,
 I_Guard_Greet,T_Guard_Greet,,0,FALSE,FALSE,,
-I_Guard_Cave,T_Guard_Cave,,0,FALSE,FALSE,,
+I_Guard_Temple,T_Guard_Temple,,0,FALSE,FALSE,,
 I_Guard_Bye,T_Guard_Bye,,0,FALSE,TRUE,,
