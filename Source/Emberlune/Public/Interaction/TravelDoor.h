@@ -63,6 +63,7 @@ private:
 
 	TWeakObjectPtr<APlayerController> TravellingController;
 	TWeakObjectPtr<ATravelDoor> TravelDestination;
+	FVector TravelStart = FVector::ZeroVector;
 	FTimerHandle TravelTimer;
 	double StreamingWaitStart = 0.0;
 };

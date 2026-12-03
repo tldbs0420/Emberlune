@@ -77,6 +77,7 @@ void ATravelDoor::DoInteract(AActor* Interactor)
 
 	TravellingController = PC;
 	TravelDestination = Destination;
+	TravelStart = Pawn->GetActorLocation();
 
 	// 이동하는 동안 조작을 막고 화면을 어둡게 함.
 	PC->SetIgnoreMoveInput(true);
@@ -93,7 +94,8 @@ void ATravelDoor::Teleport()
 	APlayerController* PC = TravellingController.Get();
 	const ATravelDoor* Destination = TravelDestination.Get();
 	APawn* Pawn = PC ? PC->GetPawn() : nullptr;
-	if (!Pawn || !Destination)
+	// 화면이 어두워지는 사이에 저장을 불러와 플레이어가 다른 곳으로 복원됐으면 옮기지 않음.
+	if (!Pawn || !Destination || FVector::Dist(Pawn->GetActorLocation(), TravelStart) > 1000.f)
 	{
 		FinishTravel();
 		return;

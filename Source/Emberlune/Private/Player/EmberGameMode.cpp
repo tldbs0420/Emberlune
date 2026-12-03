@@ -84,7 +84,8 @@ void AEmberGameMode::WaitForStreamingThenReady()
 {
 	SetPlayerFrozen(true);
 	StreamingWaitStart = FPlatformTime::Seconds();
-	GetWorldTimerManager().SetTimer(StreamingTimer, this, &AEmberGameMode::PollStreaming, 0.1f, true, 0.f);
+	// 첫 확인은 조금 늦춤: 막 옮겨진 플레이어 위치가 스트리밍 소스에 반영되기 전에는 '완료'로 보일 수 있음.
+	GetWorldTimerManager().SetTimer(StreamingTimer, this, &AEmberGameMode::PollStreaming, 0.1f, true, 0.25f);
 }
 
 void AEmberGameMode::PollStreaming()
@@ -197,8 +198,8 @@ bool AEmberGameMode::LoadGame(const FString& Slot)
 	PendingLoadSlot.Reset();
 
 	// 파일이 없거나/손상됐거나/호환되지 않으면 모든 것을 그대로 둠: 일부만 불러온 상태로는 시작하지 않음.
-	// 게임 도중 퀵로드는 조작을 유지하고, 세션의 첫 로드는 스트리밍을 기다림.
-	if (bLoaded && !bWorldReady && !GetWorldTimerManager().IsTimerActive(StreamingTimer))
+	// 게임 도중 퀵로드도 기다림: 먼 곳(예: 지하 사원)으로 복원되면 바닥이 로드되기 전에 떨어질 수 있음.
+	if (bLoaded && !GetWorldTimerManager().IsTimerActive(StreamingTimer))
 	{
 		WaitForStreamingThenReady();
 	}
