@@ -34,6 +34,7 @@ struct FQuestObjectiveView
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnQuestUpdated, FName, QuestId);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnQuestProgressed, FName, QuestId, EQuestProgress, Progress);
 
 UCLASS()
 class UQuestSubsystem : public UGameInstanceSubsystem, public ISaveParticipant
@@ -96,6 +97,10 @@ public:
 
 	UPROPERTY(BlueprintAssignable, Category = "Emberlune|Quest")
 	FOnQuestUpdated OnQuestUpdated;
+
+	/** 플레이로 퀘스트가 나아갔을 때만 알림. OnQuestUpdated와 달리 불러오기, 초기화, 표시 전환에는 오지 않음. */
+	UPROPERTY(BlueprintAssignable, Category = "Emberlune|Quest")
+	FOnQuestProgressed OnQuestProgressed;
 
 	//~ ISaveParticipant
 	virtual void WriteTo(UEmberSaveGame& Out) override;

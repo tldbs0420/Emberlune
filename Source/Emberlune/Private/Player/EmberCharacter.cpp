@@ -4,6 +4,7 @@
 #include "GameFramework/Controller.h"
 #include "Interaction/InteractionComponent.h"
 #include "NavigationInvokerComponent.h"
+#include "Audio/FootstepComponent.h"
 #include "Player/EmberCameraComponent.h"
 
 AEmberCharacter::AEmberCharacter()
@@ -36,6 +37,8 @@ AEmberCharacter::AEmberCharacter()
 	// 반경 cm: 플레이어 60 m 이내 생성, 80 m 밖은 제거.
 	NavigationInvoker = CreateDefaultSubobject<UNavigationInvokerComponent>(TEXT("NavigationInvoker"));
 	NavigationInvoker->SetGenerationRadii(6000.f, 8000.f);
+
+	FootstepComponent = CreateDefaultSubobject<UFootstepComponent>(TEXT("FootstepComponent"));
 }
 
 void AEmberCharacter::BeginPlay()

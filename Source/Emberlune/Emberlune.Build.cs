@@ -23,7 +23,9 @@ public class Emberlune : ModuleRules
 			"SlateCore",
 			"CommonUI",
 			"CommonInput",
-			"MoviePlayer"
+			"MoviePlayer",
+			"PhysicsCore",
+			"Landscape"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] {  });

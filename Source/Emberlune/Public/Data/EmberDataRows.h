@@ -16,6 +16,7 @@
 
 class UAnimInstance;
 class USkeletalMesh;
+class USoundBase;
 
 /** NPC가 누구이고 어떻게 생겼는지. 행 이름 = NPCId. 배치한 NPC는 NPCId만 지정하고 나머지는 여기서 가져오므로
  *  모든 NPC가 블루프린트 하나(BP_NPC)를 공유할 수 있음. */
@@ -265,6 +266,27 @@ struct FAmbientLineRow : public FTableRowBase
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Emberlune|Conversation")
 	FText Text;
+};
+
+/** 소리 파일 하나. UEmberSoundSubsystem이 SoundId로 재생함. 행 이름: 겹치지 않는 아무 이름. */
+USTRUCT(BlueprintType)
+struct FSoundRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	/** 코드가 부르는 ID (예: Footstep_Grass). 같은 ID가 여러 줄이면 그중 하나를 무작위로 재생함. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Emberlune|Sound")
+	FName SoundId;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Emberlune|Sound")
+	TSoftObjectPtr<USoundBase> Sound;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Emberlune|Sound")
+	float Volume = 1.f;
+
+	/** 재생할 때마다 음높이를 이만큼(+-) 무작위로 바꿈. 0.05 = 5%. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Emberlune|Sound")
+	float PitchVariance = 0.f;
 };
 
 namespace EmberData

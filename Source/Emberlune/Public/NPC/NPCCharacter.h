@@ -9,6 +9,7 @@
 #include "NPCCharacter.generated.h"
 
 class UNPCScheduleComponent;
+class UFootstepComponent;
 class UNavigationInvokerComponent;
 
 UCLASS()
@@ -85,6 +86,9 @@ private:
 	/** 내비메시는 인보커 주변에만 생성됨 (Project Settings > Navigation System). */
 	UPROPERTY(VisibleAnywhere, Category = "Emberlune|Components")
 	TObjectPtr<UNavigationInvokerComponent> NavigationInvoker;
+
+	UPROPERTY(VisibleAnywhere, Category = "Emberlune|Components")
+	TObjectPtr<UFootstepComponent> FootstepComponent;
 
 	bool bIsTalking = false;
 	bool bInAmbientConversation = false;

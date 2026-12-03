@@ -9,6 +9,7 @@
 
 class UEmberCameraComponent;
 class UInteractionComponent;
+class UFootstepComponent;
 class UNavigationInvokerComponent;
 
 UENUM(BlueprintType)
@@ -63,6 +64,9 @@ private:
 	/** 플레이어 주변에 내비메시를 생성해 근처 NPC와 몬스터가 경로를 찾을 수 있게 함. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Emberlune|Components", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UNavigationInvokerComponent> NavigationInvoker;
+
+	UPROPERTY(VisibleAnywhere, Category = "Emberlune|Components")
+	TObjectPtr<UFootstepComponent> FootstepComponent;
 
 	UPROPERTY(EditAnywhere, Category = "Emberlune|Movement")
 	float WalkSpeed = 300.f;

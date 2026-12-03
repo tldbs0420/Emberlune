@@ -10,6 +10,7 @@
 #include "InputAction.h"
 #include "TimerManager.h"
 #include "Widgets/CommonActivatableWidgetContainer.h"
+#include "Audio/EmberSoundSubsystem.h"
 #include "Core/EmberDataSettings.h"
 #include "Dialogue/DialogueSubsystem.h"
 #include "Player/EmberPlayerController.h"
@@ -70,6 +71,7 @@ bool UEmberUIManagerSubsystem::EnsureLayout()
 	}
 
 	ScreenInstances.Reset();
+	bMenuOpen = false;
 	PrimaryLayout = CreateWidget<UEmberPrimaryLayout>(PlayerController, LayoutClass);
 	if (PrimaryLayout)
 	{
@@ -249,6 +251,8 @@ void UEmberUIManagerSubsystem::UpdateInputMode()
 	const bool bJustPushed = LastPushTime >= 0.0 && (FPlatformTime::Seconds() - LastPushTime) < 0.5;
 	const bool bOpen = bJustPushed || GetTopScreen() != nullptr;
 
+	UpdateMenuSound(bJustPushed);
+
 	if (bOpen != bUIOpen)
 	{
 		bUIOpen = bOpen;
@@ -269,6 +273,28 @@ void UEmberUIManagerSubsystem::UpdateInputMode()
 	else if (!bOpen)
 	{
 		Timers.ClearTimer(InputModeTimer);
+	}
+}
+
+void UEmberUIManagerSubsystem::UpdateMenuSound(bool bJustPushed)
+{
+	const UCommonActivatableWidgetStack* Stack = PrimaryLayout ? PrimaryLayout->GetStack(EEmberUILayer::Menu) : nullptr;
+	const UCommonActivatableWidget* Active = Stack ? Stack->GetActiveWidget() : nullptr;
+	const TWeakObjectPtr<UCommonActivatableWidget>* Title = ScreenInstances.Find(EEmberScreen::Title);
+	const bool bNow = Active && !(Title && Title->Get() == Active);
+
+	// 갓 올린 화면은 아직 활성화 전일 수 있으므로 그동안은 닫힌 것으로 보지 않음.
+	if (bNow == bMenuOpen || (!bNow && bJustPushed))
+	{
+		return;
+	}
+	bMenuOpen = bNow;
+
+	const ULocalPlayer* LocalPlayer = GetLocalPlayer();
+	const UGameInstance* GameInstance = LocalPlayer ? LocalPlayer->GetGameInstance() : nullptr;
+	if (UEmberSoundSubsystem* Sounds = GameInstance ? GameInstance->GetSubsystem<UEmberSoundSubsystem>() : nullptr)
+	{
+		Sounds->PlaySoundById(bNow ? EmberSounds::MenuOpen : EmberSounds::MenuClose);
 	}
 }
 

@@ -46,6 +46,9 @@ protected:
 	virtual FObjectStateRecord CaptureState() const;
 	virtual void ApplyState(const FObjectStateRecord& Record);
 
+	/** 이 오브젝트 위치에서 DT_Sound의 소리를 냄. 저장을 복원할 때는 부르지 말 것. */
+	void PlaySoundHere(FName SoundId) const;
+
 	/** 현재 상태를 월드 상태에 기록함. */
 	void CommitState();
 

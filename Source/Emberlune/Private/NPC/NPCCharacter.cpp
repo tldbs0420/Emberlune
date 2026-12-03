@@ -3,6 +3,7 @@
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "NavigationInvokerComponent.h"
+#include "Audio/FootstepComponent.h"
 #include "Animation/AnimInstance.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/DataTable.h"
@@ -37,6 +38,8 @@ ANPCCharacter::ANPCCharacter()
 	// 로드된 NPC마다 자기가 걸을 내비메시를 만듦 (반경 cm: 60 m 이내 생성, 80 m 밖은 제거).
 	NavigationInvoker = CreateDefaultSubobject<UNavigationInvokerComponent>(TEXT("NavigationInvoker"));
 	NavigationInvoker->SetGenerationRadii(6000.f, 8000.f);
+
+	FootstepComponent = CreateDefaultSubobject<UFootstepComponent>(TEXT("FootstepComponent"));
 
 	DisplayName = LOCTEXT("DefaultName", "Villager");
 	TalkPrompt = LOCTEXT("Talk", "Talk");

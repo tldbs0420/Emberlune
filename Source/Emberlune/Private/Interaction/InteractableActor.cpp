@@ -3,6 +3,7 @@
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/GameInstance.h"
+#include "Audio/EmberSoundSubsystem.h"
 #include "Core/EmberConditions.h"
 #include "Core/EmberGameplayTags.h"
 #include "Core/GameEventSubsystem.h"
@@ -95,6 +96,15 @@ void AInteractableActor::CommitState()
 	StateComponent->CommitState();
 }
 
+void AInteractableActor::PlaySoundHere(FName SoundId) const
+{
+	const UGameInstance* GameInstance = GetGameInstance();
+	if (UEmberSoundSubsystem* Sounds = GameInstance ? GameInstance->GetSubsystem<UEmberSoundSubsystem>() : nullptr)
+	{
+		Sounds->PlaySoundAt(SoundId, GetWorld(), GetActorLocation());
+	}
+}
+
 void AInteractableActor::PublishEvent(AActor* Interactor)
 {
 	if (!EventTag.IsValid())
@@ -152,6 +162,7 @@ void ADoorActor::SetOpen(bool bInOpen, bool bInstant)
 	else
 	{
 		SetActorTickEnabled(true);
+		PlaySoundHere(bOpen ? EmberSounds::DoorOpen : EmberSounds::DoorClose);
 	}
 }
 
@@ -217,6 +228,7 @@ void AButtonActor::DoInteract(AActor* Interactor)
 {
 	bIsActivated = true;
 	UpdateVisual(false);
+	PlaySoundHere(EmberSounds::LeverPull);
 
 	// 버튼은 퀘스트나 UI를 모름: 상태만 바꾸고, 이벤트 발행은 부모 클래스가 함.
 	for (AActor* Target : LinkedTargets)

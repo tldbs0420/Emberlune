@@ -9,6 +9,7 @@
 #include "EmberDataSettings.generated.h"
 
 class UDataTable;
+class UPhysicalMaterial;
 class UEmberPrimaryLayout;
 class UCommonActivatableWidget;
 class UUserWidget;
@@ -59,6 +60,14 @@ public:
 	/** 행 타입: FAmbientLineRow (ConversationTable 대화들의 대사) */
 	UPROPERTY(Config, EditAnywhere, Category = "Emberlune|Data")
 	TSoftObjectPtr<UDataTable> ConversationLineTable;
+
+	/** 행 타입: FSoundRow (효과음) */
+	UPROPERTY(Config, EditAnywhere, Category = "Emberlune|Data")
+	TSoftObjectPtr<UDataTable> SoundTable;
+
+	/** 바닥의 Physical Material별 발소리 (DT_Sound의 SoundId). 없는 재질은 지형 = 풀, 메시 = 돌. */
+	UPROPERTY(Config, EditAnywhere, Category = "Emberlune|Sound")
+	TMap<TSoftObjectPtr<UPhysicalMaterial>, FName> FootstepSounds;
 
 	/** UEmberPrimaryLayout을 상속한 위젯 블루프린트 (레이어 스택 3개를 가짐). */
 	UPROPERTY(Config, EditAnywhere, Category = "Emberlune|UI")

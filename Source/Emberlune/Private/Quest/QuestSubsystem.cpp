@@ -136,6 +136,7 @@ bool UQuestSubsystem::AcceptQuest(FName QuestId)
 
 	ActiveQuests.Add(QuestId, CreateInstance(QuestId));
 	OnQuestUpdated.Broadcast(QuestId);
+	OnQuestProgressed.Broadcast(QuestId, EQuestProgress::Accepted);
 	return true;
 }
 
@@ -161,6 +162,7 @@ EQuestResult UQuestSubsystem::TryComplete(FName QuestId)
 	ActiveQuests.Remove(QuestId);
 	CompletedQuestIds.Add(QuestId);
 	OnQuestUpdated.Broadcast(QuestId);
+	OnQuestProgressed.Broadcast(QuestId, EQuestProgress::Completed);
 	return EQuestResult::Completed;
 }
 
@@ -203,6 +205,7 @@ void UQuestSubsystem::HandleGameEvent(const FGameEvent& Event)
 	for (const FName& QuestId : ChangedQuests)
 	{
 		OnQuestUpdated.Broadcast(QuestId);
+		OnQuestProgressed.Broadcast(QuestId, EQuestProgress::ObjectiveUpdated);
 	}
 }
 

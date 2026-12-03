@@ -4,6 +4,7 @@
 #include "Camera/PlayerCameraManager.h"
 #include "Emberlune.h"
 #include "Engine/World.h"
+#include "Audio/EmberSoundSubsystem.h"
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
@@ -78,6 +79,7 @@ void ATravelDoor::DoInteract(AActor* Interactor)
 	TravellingController = PC;
 	TravelDestination = Destination;
 	TravelStart = Pawn->GetActorLocation();
+	PlaySoundHere(EmberSounds::DoorOpen);
 
 	// 이동하는 동안 조작을 막고 화면을 어둡게 함.
 	PC->SetIgnoreMoveInput(true);
@@ -124,6 +126,11 @@ void ATravelDoor::PollArrivalStreaming()
 void ATravelDoor::FinishTravel()
 {
 	GetWorldTimerManager().ClearTimer(TravelTimer);
+
+	if (const ATravelDoor* Destination = TravelDestination.Get())
+	{
+		Destination->PlaySoundHere(EmberSounds::DoorClose);
+	}
 
 	if (APlayerController* PC = TravellingController.Get())
 	{

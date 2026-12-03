@@ -38,6 +38,15 @@ enum class EQuestResult : uint8
 	AlreadyCompleted
 };
 
+/** 플레이 중에 퀘스트가 나아간 종류 (알림, 소리용). */
+UENUM(BlueprintType)
+enum class EQuestProgress : uint8
+{
+	Accepted,
+	ObjectiveUpdated,
+	Completed
+};
+
 /** UEmberPrimaryLayout이 소유한 CommonUI 레이어 스택. */
 UENUM(BlueprintType)
 enum class EEmberUILayer : uint8

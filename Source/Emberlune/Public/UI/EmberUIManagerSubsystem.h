@@ -73,6 +73,9 @@ private:
 	/** 열린 화면이 없으면 게임 입력, 있으면 게임 + UI(커서 표시). */
 	void UpdateInputMode();
 
+	/** 메뉴 레이어가 열리거나 모두 닫히면 소리를 냄. 타이틀 화면은 메뉴로 치지 않음. */
+	void UpdateMenuSound(bool bJustPushed);
+
 	static EEmberUILayer GetLayerFor(EEmberScreen Screen);
 
 	UFUNCTION()
@@ -92,6 +95,9 @@ private:
 	EEmberMenuTab RequestedMenuTab = EEmberMenuTab::Quests;
 
 	bool bUIOpen = false;
+
+	/** 마지막으로 소리를 낸 메뉴 상태. */
+	bool bMenuOpen = false;
 
 	/** 마지막으로 올린 실제 시간. 갓 올린 화면은 스택이 활성화하기 전에도 열린 것으로 봄. */
 	double LastPushTime = -1.0;
