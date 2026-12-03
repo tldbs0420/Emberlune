@@ -88,14 +88,43 @@ void AEmberGameMode::WaitForStreamingThenReady()
 	GetWorldTimerManager().SetTimer(StreamingTimer, this, &AEmberGameMode::PollStreaming, 0.1f, true, 0.25f);
 }
 
+namespace
+{
+	/** 바닥이 로드되기를 기다리는 최대 초. */
+	constexpr float MaxGroundWaitSeconds = 5.f;
+
+	bool HasGroundBelowPlayer(const UWorld* World)
+	{
+		const APlayerController* PlayerController = World->GetFirstPlayerController();
+		const APawn* Pawn = PlayerController ? PlayerController->GetPawn() : nullptr;
+		if (!Pawn)
+		{
+			return true;
+		}
+
+		const FVector Start = Pawn->GetActorLocation();
+		const FCollisionQueryParams Params(SCENE_QUERY_STAT(GroundBelowPlayer), false, Pawn);
+		FHitResult Hit;
+		return World->LineTraceSingleByChannel(Hit, Start, Start - FVector(0.f, 0.f, 1000.f), ECC_Pawn, Params);
+	}
+}
+
 void AEmberGameMode::PollStreaming()
 {
 	// 엔진 API에서 IsAllStreamingCompleted()는 const가 아님.
 	UWorldPartitionSubsystem* WorldPartition = GetWorld()->GetSubsystem<UWorldPartitionSubsystem>();
 	const bool bStreamed = !WorldPartition || WorldPartition->IsAllStreamingCompleted();
-	const bool bTimedOut = FPlatformTime::Seconds() - StreamingWaitStart > MaxStreamingWaitSeconds;
+	const double Waited = FPlatformTime::Seconds() - StreamingWaitStart;
+	const bool bTimedOut = Waited > MaxStreamingWaitSeconds;
 
 	if (!bStreamed && !bTimedOut)
+	{
+		return;
+	}
+
+	// 프레임이 크게 끊기면 새 위치의 스트리밍이 시작되기도 전에 '완료'로 보임. 발밑 바닥까지 확인해야 떨어지지 않음.
+	// 물 위나 점프 중에 저장했다면 바닥이 멀 수 있으므로 오래 기다리지는 않음.
+	if (Waited < FMath::Min(MaxStreamingWaitSeconds, MaxGroundWaitSeconds) && !HasGroundBelowPlayer(GetWorld()))
 	{
 		return;
 	}
