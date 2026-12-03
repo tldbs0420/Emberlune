@@ -7,6 +7,9 @@
 #include "Player/CameraMode.h"
 #include "EmberCameraComponent.generated.h"
 
+class UPoseableMeshComponent;
+class USkeletalMeshComponent;
+
 UCLASS(ClassGroup = (Ember), meta = (BlueprintSpawnableComponent))
 class UEmberCameraComponent : public UCameraComponent
 {
@@ -34,6 +37,13 @@ protected:
 private:
 	void SwitchTo(int32 ModeIndex, bool bInstant);
 
+	/** 카메라가 머리에 닿을 만큼 가까우면 머리(와 머리카락)만 숨김. 시점 모드와 상관없이 거리로 정하므로
+	 *  1인칭 전환 중이나 3인칭에서 벽에 밀려 다가왔을 때도 머리 안쪽이 보이지 않음. */
+	void UpdateHeadVisibility(const FVector& CameraLocation);
+
+	/** 머리를 숨긴 동안 그림자에는 머리가 남도록, 보이지 않는 온전한 몸이 그림자를 대신 드리움. */
+	void SetShadowBodyActive(USkeletalMeshComponent* Mesh, bool bActive);
+
 	UPROPERTY(VisibleAnywhere, Instanced, Category = "Emberlune|Camera")
 	TObjectPtr<UThirdPersonCameraMode> ThirdPersonMode;
 
@@ -49,6 +59,19 @@ private:
 	/** 한 모드에서 다음 모드로 블렌드하는 초. */
 	UPROPERTY(EditAnywhere, Category = "Emberlune|Camera")
 	float BlendTime = 0.35f;
+
+	UPROPERTY(EditAnywhere, Category = "Emberlune|Camera")
+	FName HeadBone = TEXT("head");
+
+	/** 카메라가 머리 중심에서 이 거리(cm) 안에 들어오면 머리를 숨김. */
+	UPROPERTY(EditAnywhere, Category = "Emberlune|Camera", meta = (ClampMin = "0"))
+	float HeadHideDistance = 32.f;
+
+	bool bHeadHidden = false;
+
+	/** 머리를 처음 숨길 때 만듦. 화면에는 그려지지 않고 그림자만 드리움. */
+	UPROPERTY(Transient)
+	TObjectPtr<UPoseableMeshComponent> ShadowBody;
 
 	int32 CurrentModeIndex = INDEX_NONE;
 	bool bIsBlending = false;

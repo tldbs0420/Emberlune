@@ -44,20 +44,26 @@ class UFirstPersonCameraMode : public UObject, public ICameraMode
 public:
 	virtual void ComputeView(const ACharacter* Owner, FEmberCameraView& OutView) const override;
 	virtual void OnEnter(ACharacter* Owner) override;
-	virtual void OnExit(ACharacter* Owner) override;
 	virtual ECameraModeId GetModeId() const override { return ECameraModeId::FirstPerson; }
 
 private:
 	UPROPERTY(EditAnywhere, Category = "Emberlune|Camera")
 	float FOV = 95.f;
 
-	/** 캐릭터 메시가 시야를 가리지 않도록 자기 카메라에서 숨김. */
+	/** 눈이 따라갈 머리 뼈. 몸은 보이고 머리만 UEmberCameraComponent가 숨김. */
 	UPROPERTY(EditAnywhere, Category = "Emberlune|Camera")
-	bool bHideOwnerMesh = true;
+	FName HeadBone = TEXT("head");
 
-	/** 눈 위치를 캡슐 중심보다 살짝 앞으로 밂. */
+	/** 머리 뼈(목덜미 위)에서 눈까지: 앞쪽 / 위쪽 cm. */
 	UPROPERTY(EditAnywhere, Category = "Emberlune|Camera")
-	float EyeForwardOffset = 10.f;
+	float EyeForwardOffset = 14.f;
+
+	UPROPERTY(EditAnywhere, Category = "Emberlune|Camera")
+	float EyeUpOffset = 7.f;
+
+	/** 걸을 때 머리의 위아래 흔들림을 따라가는 정도 (0 = 고정, 1 = 그대로). 크면 멀미가 남. */
+	UPROPERTY(EditAnywhere, Category = "Emberlune|Camera", meta = (ClampMin = "0", ClampMax = "1"))
+	float HeadBobAmount = 0.3f;
 };
 
 UCLASS(DefaultToInstanced, EditInlineNew)

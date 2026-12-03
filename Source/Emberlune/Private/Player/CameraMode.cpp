@@ -13,31 +13,27 @@ void UFirstPersonCameraMode::ComputeView(const ACharacter* Owner, FEmberCameraVi
 	const FRotator ControlRotation = Owner->GetControlRotation();
 	const FRotator YawRotation(0.f, ControlRotation.Yaw, 0.f);
 
-	OutView.Location = Owner->GetPawnViewLocation() + YawRotation.Vector() * EyeForwardOffset;
+	// 달릴 때 앞으로 숙인 가슴이 시야에 들어오지 않게 앞뒤좌우는 머리를 그대로 따라가고, 위아래 흔들림은 줄임.
+	FVector Eye = Owner->GetPawnViewLocation();
+	const USkeletalMeshComponent* Mesh = Owner->GetMesh();
+	if (Mesh && Mesh->DoesSocketExist(HeadBone))
+	{
+		const FVector Head = Mesh->GetSocketLocation(HeadBone);
+		Eye = FVector(Head.X, Head.Y, FMath::Lerp(Eye.Z, Head.Z + EyeUpOffset, HeadBobAmount));
+	}
+
+	OutView.Location = Eye + YawRotation.Vector() * EyeForwardOffset;
 	OutView.Rotation = ControlRotation;
 	OutView.FOV = FOV;
 }
 
 void UFirstPersonCameraMode::OnEnter(ACharacter* Owner)
 {
-	if (bHideOwnerMesh && Owner->GetMesh())
-	{
-		Owner->GetMesh()->SetOwnerNoSee(true);
-	}
-
 	// 1인칭에서는 몸이 시선 방향을 따라감.
 	Owner->bUseControllerRotationYaw = true;
 	if (UCharacterMovementComponent* Movement = Owner->GetCharacterMovement())
 	{
 		Movement->bOrientRotationToMovement = false;
-	}
-}
-
-void UFirstPersonCameraMode::OnExit(ACharacter* Owner)
-{
-	if (Owner->GetMesh())
-	{
-		Owner->GetMesh()->SetOwnerNoSee(false);
 	}
 }
 
