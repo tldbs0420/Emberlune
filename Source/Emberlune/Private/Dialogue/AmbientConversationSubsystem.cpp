@@ -6,6 +6,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "TimerManager.h"
+#include "Audio/EmberSoundSubsystem.h"
 #include "Core/EmberConditions.h"
 #include "Core/EmberDataSettings.h"
 #include "Data/EmberDataRows.h"
@@ -62,9 +63,11 @@ void UAmbientConversationSubsystem::LoadContent()
 	});
 
 	TMap<FName, TArray<const FAmbientLineRow*>> RowsByConversation;
-	LineTable->ForeachRow<FAmbientLineRow>(TEXT("AmbientLine"), [&RowsByConversation](const FName& Key, const FAmbientLineRow& Row)
+	TMap<const FAmbientLineRow*, FName> LineRowNames;
+	LineTable->ForeachRow<FAmbientLineRow>(TEXT("AmbientLine"), [&RowsByConversation, &LineRowNames](const FName& Key, const FAmbientLineRow& Row)
 	{
 		RowsByConversation.FindOrAdd(Row.ConversationId).Add(&Row);
+		LineRowNames.Add(&Row, Key);
 	});
 
 	for (TPair<FName, TArray<const FAmbientLineRow*>>& Pair : RowsByConversation)
@@ -85,7 +88,7 @@ void UAmbientConversationSubsystem::LoadContent()
 				UE_LOG(LogEmberlune, Warning, TEXT("[Data] Conversation '%s': speaker '%s' is not a participant."), *Pair.Key.ToString(), *Row->Speaker.ToString());
 				continue;
 			}
-			Def.Lines.Add({ Row->Speaker, Row->Text });
+			Def.Lines.Add({ Row->Speaker, Row->Text, LineRowNames.FindRef(Row) });
 		}
 	}
 
@@ -158,15 +161,27 @@ FActiveConversation* UAmbientConversationSubsystem::FindActive(FName Conversatio
 	});
 }
 
-void UAmbientConversationSubsystem::SayLine(ANPCCharacter* Speaker, const FText& Line)
+void UAmbientConversationSubsystem::SayLine(ANPCCharacter* Speaker, const FText& Line, const TArray<FName>& LineIds)
 {
 	if (!IsValid(Speaker) || Line.IsEmpty() || Speaker->IsInAmbientConversation())
 	{
 		return;
 	}
 
-	const float Duration = FMath::Clamp(Line.ToString().Len() * 0.07f, 2.f, 7.f);
+	float Duration = FMath::Clamp(Line.ToString().Len() * 0.07f, 2.f, 7.f);
+	if (const float VoiceSeconds = PlayVoice(Speaker, LineIds); VoiceSeconds > 0.f)
+	{
+		Duration = VoiceSeconds + VoicePadding;
+	}
 	ShowHeardLine(Speaker, Line, Duration);
+}
+
+float UAmbientConversationSubsystem::PlayVoice(ANPCCharacter* Speaker, const TArray<FName>& LineIds) const
+{
+	const UWorld* World = GetWorld();
+	const UGameInstance* GameInstance = World ? World->GetGameInstance() : nullptr;
+	UEmberSoundSubsystem* Sound = GameInstance ? GameInstance->GetSubsystem<UEmberSoundSubsystem>() : nullptr;
+	return (Sound && Speaker && LineIds.Num() > 0) ? Sound->PlayVoice(Speaker, Speaker->GetNPCId(), LineIds) : 0.f;
 }
 
 bool UAmbientConversationSubsystem::IsPlayerWithin(const FVector& Location, float Range) const
@@ -315,7 +330,12 @@ void UAmbientConversationSubsystem::AdvanceLine(FName ConversationId)
 		}
 	}
 
-	const float Duration = FMath::Clamp(Line.Text.ToString().Len() * 0.07f, 2.f, 7.f);
+	// 음성이 있으면 음성 길이만큼, 없으면 글자 수로 시간을 정함.
+	float Duration = FMath::Clamp(Line.Text.ToString().Len() * 0.07f, 2.f, 7.f);
+	if (const float VoiceSeconds = PlayVoice(Speaker, { Line.LineId }); VoiceSeconds > 0.f)
+	{
+		Duration = VoiceSeconds + VoicePadding;
+	}
 
 	FTimerHandle Handle;
 	World->GetTimerManager().SetTimer(Handle,
@@ -376,6 +396,16 @@ void UAmbientConversationSubsystem::EndConversation(FName ConversationId, bool b
 		}
 
 		NPC->SetInAmbientConversation(false);
+
+		// 끊긴 대화면 말하던 음성도 멈춤.
+		if (bInterrupted)
+		{
+			const UGameInstance* GameInstance = World ? World->GetGameInstance() : nullptr;
+			if (UEmberSoundSubsystem* Sound = GameInstance ? GameInstance->GetSubsystem<UEmberSoundSubsystem>() : nullptr)
+			{
+				Sound->StopVoice(NPC);
+			}
+		}
 
 		// 일정으로 복귀.
 		if (ANPCAIController* AI = Cast<ANPCAIController>(NPC->GetController()))

@@ -1,12 +1,12 @@
 ﻿---,SoundId,Sound,Volume,PitchVariance
-UI_Open,UI_Open,/Game/Sounds/UI/SFX_UI_Click_02.SFX_UI_Click_02,1,0
-UI_Close,UI_Close,/Game/Sounds/UI/SFX_UI_Back.SFX_UI_Back,1,0
+UI_Open,UI_Open,/Game/Audio/UI/SFX_UI_Click_02.SFX_UI_Click_02,1,0
+UI_Close,UI_Close,/Game/Audio/UI/SFX_UI_Back.SFX_UI_Back,1,0
 Quest_Accept,Quest_Accept,/Game/Audio/S_Quest_Accept.S_Quest_Accept,1,0
 Quest_Update,Quest_Update,/Game/Audio/S_Quest_Update.S_Quest_Update,1,0
 Quest_Complete,Quest_Complete,/Game/Audio/S_Quest_Complete.S_Quest_Complete,1,0
-Door_Open,Door_Open,/Game/Sounds/SFX/Interactions/SFX_Door_Open.SFX_Door_Open,1,0.03
-Door_Close,Door_Close,/Game/Sounds/SFX/Interactions/SFX_Door_Close.SFX_Door_Close,1,0.03
-Lever_Pull,Lever_Pull,/Game/Sounds/SFX/Interactions/SFX_Lever_Pull.SFX_Lever_Pull,1,0.03
+Door_Open,Door_Open,/Game/Audio/SFX/Interactions/SFX_Door_Open.SFX_Door_Open,1,0.03
+Door_Close,Door_Close,/Game/Audio/SFX/Interactions/SFX_Door_Close.SFX_Door_Close,1,0.03
+Lever_Pull,Lever_Pull,/Game/Audio/SFX/Interactions/SFX_Lever_Pull.SFX_Lever_Pull,1,0.03
 Footstep_Grass_Walk_01,Footstep_Grass,/Game/ThirdParty/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Jog_3.Footstep_Dirt_Boots_Jog_3,0.060,0.04
 Footstep_Grass_Walk_02,Footstep_Grass,/Game/ThirdParty/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Jog_7.Footstep_Dirt_Boots_Jog_7,0.053,0.04
 Footstep_Grass_Walk_03,Footstep_Grass,/Game/ThirdParty/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Jog_4.Footstep_Dirt_Boots_Jog_4,0.053,0.04
@@ -52,6 +52,6 @@ Footstep_Stone_Land_02,Footstep_Stone_Land,/Game/ThirdParty/Essential_Foosteps_S
 Footstep_Stone_Land_03,Footstep_Stone_Land,/Game/ThirdParty/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Jog_8.Footstep_Concrete_Boots_Jog_8,0.165,0.04
 Footstep_Stone_Land_04,Footstep_Stone_Land,/Game/ThirdParty/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Jog_5.Footstep_Concrete_Boots_Jog_5,0.180,0.04
 Footstep_Stone_Land_05,Footstep_Stone_Land,/Game/ThirdParty/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Jog_1.Footstep_Concrete_Boots_Jog_1,0.232,0.04
-Music_MainMenu,Music_MainMenu,/Game/Sounds/Music/BGM_MainMenu_Emberlune_Loop.BGM_MainMenu_Emberlune_Loop,0.4,0
-Music_Day,Music_Day,/Game/Sounds/Music/BGM_Field_Day_Loop.BGM_Field_Day_Loop,0.4,0
-Music_Night,Music_Night,/Game/Sounds/Music/BGM_Field_Night_Loop.BGM_Field_Night_Loop,0.4,0
+Music_MainMenu,Music_MainMenu,/Game/Audio/Music/BGM_MainMenu_Emberlune_Loop.BGM_MainMenu_Emberlune_Loop,0.4,0
+Music_Day,Music_Day,/Game/Audio/Music/BGM_Field_Aramil.BGM_Field_Aramil,0.35,0
+Music_Night,Music_Night,/Game/Audio/Music/BGM_Field_Aramil.BGM_Field_Aramil,0.35,0

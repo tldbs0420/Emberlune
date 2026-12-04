@@ -82,6 +82,30 @@ private:
 
 	AEmberCharacter* GetEmberCharacter() const;
 
+	/** 대화 때문에만 잠겨 있음 (대화 화면 외의 다른 잠금 없음). 이때는 시점 둘러보기와 줌을 허용함. */
+	bool IsLockedOnlyByDialogue() const;
+
+	/** 대화 동안 마우스 입력을 위젯보다 먼저 받는 Slate 입력 전처리기를 켜고 끔. */
+	void SetDialogueCameraInput(bool bEnable);
+
+	/** 이 화면 위치를 좌클릭하면 대화 중 시점 둘러보기를 시작해도 됨 (게임 화면 안, 대화만 열려 있음). */
+	bool CanDialogueLookAt(const FVector2D& ScreenPosition) const;
+
+	/** 대화 중 시점을 둘러봄 (좌클릭 드래그). CursorDelta는 화면 픽셀. */
+	void ApplyDialogueLook(const FVector2D& CursorDelta);
+
+	/** 대화 중 확대/축소 (휠). 처리했으면 true. */
+	bool ApplyDialogueZoom(float WheelDelta);
+
+	friend class FEmberDialogueCameraInput;
+
+	TSharedPtr<class FEmberDialogueCameraInput> DialogueCameraInput;
+
+	/** 대화 중 좌클릭 드래그로 시점을 돌릴 때 커서 1픽셀당 회전 배율. 커서 픽셀은 평소 마우스 입력보다
+	 *  5배쯤 커서 0.025 ≈ 평소의 12% 속도. */
+	UPROPERTY(EditDefaultsOnly, Category = "Emberlune|Input", meta = (ClampMin = "0"))
+	float DialogueLookScale = 0.025f;
+
 	UPROPERTY(EditDefaultsOnly, Category = "Emberlune|Input")
 	TObjectPtr<UInputMappingContext> InputMappingContext;
 

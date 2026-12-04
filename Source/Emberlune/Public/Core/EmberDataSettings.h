@@ -69,6 +69,14 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Emberlune|Sound")
 	TMap<TSoftObjectPtr<UPhysicalMaterial>, FName> FootstepSounds;
 
+	/** NPC 음성 폴더. 대사 하나 = <폴더>/<NPCId>/VO_<NPCId>_<대사 행 이름> 에셋.
+	 *  파일이 없는 대사는 지금처럼 자막만 나옴. */
+	UPROPERTY(Config, EditAnywhere, Category = "Emberlune|Sound|Voice")
+	FString VoiceDirectory = TEXT("/Game/Audio/Voice");
+
+	UPROPERTY(Config, EditAnywhere, Category = "Emberlune|Sound|Voice", meta = (ClampMin = "0", ClampMax = "2"))
+	float VoiceVolume = 1.f;
+
 	/** UEmberPrimaryLayout을 상속한 위젯 블루프린트 (레이어 스택 3개를 가짐). */
 	UPROPERTY(Config, EditAnywhere, Category = "Emberlune|UI")
 	TSoftClassPtr<UEmberPrimaryLayout> PrimaryLayoutClass;

@@ -7,6 +7,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "TimerManager.h"
+#include "Audio/EmberSoundSubsystem.h"
 #include "Core/EmberConditions.h"
 #include "Core/EmberDataSettings.h"
 #include "Core/EmberGameplayTags.h"
@@ -79,9 +80,11 @@ void UDialogueSubsystem::LoadContent()
 
 	// 대사: InfoId별로 묶고 Order로 정렬.
 	TMap<FName, TArray<const FDialogueLineRow*>> LinesByInfo;
-	LineTable->ForeachRow<FDialogueLineRow>(TEXT("DialogueLine"), [&LinesByInfo](const FName& Key, const FDialogueLineRow& Row)
+	TMap<const FDialogueLineRow*, FName> LineRowNames;
+	LineTable->ForeachRow<FDialogueLineRow>(TEXT("DialogueLine"), [&LinesByInfo, &LineRowNames](const FName& Key, const FDialogueLineRow& Row)
 	{
 		LinesByInfo.FindOrAdd(Row.InfoId).Add(&Row);
+		LineRowNames.Add(&Row, Key);
 	});
 
 	// 응답 (행 이름 = InfoId).
@@ -112,6 +115,7 @@ void UDialogueSubsystem::LoadContent()
 			for (const FDialogueLineRow* Line : *Lines)
 			{
 				Def.Lines.Add(Line->Text);
+				Def.LineIds.Add(LineRowNames.FindRef(Line));
 			}
 			LinesByInfo.Remove(Key);
 		}
@@ -375,7 +379,7 @@ void UDialogueSubsystem::RefreshTopics()
 
 void UDialogueSubsystem::SelectTopic(FName TopicId)
 {
-	if (!ActiveNPC.IsValid() || (bIsSpeaking && !bSpeakingGreeting))
+	if (!ActiveNPC.IsValid())
 	{
 		return;
 	}
@@ -388,6 +392,18 @@ void UDialogueSubsystem::SelectTopic(FName TopicId)
 
 	FDialogueInfoDef Info;
 	if (!bOffered || !PickInfo(TopicId, Info))
+	{
+		return;
+	}
+
+	// 작별 인사는 NPC가 말하는 중이어도 바로 대화를 끝내고, 대사는 대화 밖에서 따로 말함.
+	if (Info.bGoodbye)
+	{
+		SayGoodbye(Info);
+		return;
+	}
+
+	if (bIsSpeaking && !bSpeakingGreeting)
 	{
 		return;
 	}
@@ -412,7 +428,7 @@ void UDialogueSubsystem::AdvanceLine()
 	FTimerManager& Timers = GetGameInstance()->GetTimerManager();
 	Timers.ClearTimer(LineTimer);
 
-	const ANPCCharacter* NPC = ActiveNPC.Get();
+	ANPCCharacter* NPC = ActiveNPC.Get();
 	if (!NPC)
 	{
 		EndDialogue();
@@ -426,8 +442,17 @@ void UDialogueSubsystem::AdvanceLine()
 		return;
 	}
 
+	// 음성이 있으면 음성 길이만큼, 없으면 글자 수로 시간을 정함. 새 대사는 이전 음성을 끊음.
 	const FText& Line = CurrentInfo.Lines[LineIndex];
-	const float Duration = FMath::Max(MinLineSeconds, Line.ToString().Len() * SecondsPerCharacter);
+	float Duration = FMath::Max(MinLineSeconds, Line.ToString().Len() * SecondsPerCharacter);
+	if (UEmberSoundSubsystem* Sound = GetGameInstance()->GetSubsystem<UEmberSoundSubsystem>())
+	{
+		const float VoiceSeconds = Sound->PlayVoice(NPC, NPC->GetNPCId(), { CurrentInfo.LineIds[LineIndex] });
+		if (VoiceSeconds > 0.f)
+		{
+			Duration = VoiceSeconds + VoicePadding;
+		}
+	}
 
 	Timers.SetTimer(LineTimer, this, &UDialogueSubsystem::AdvanceLine, Duration, false);
 	OnResponseLine.Broadcast(NPC->GetDisplayName(), Line, Duration);
@@ -435,6 +460,12 @@ void UDialogueSubsystem::AdvanceLine()
 
 void UDialogueSubsystem::FinishResponse()
 {
+	// 대사를 넘겨서 끝낸 경우 말하던 음성도 멈춤.
+	if (UEmberSoundSubsystem* Sound = GetGameInstance()->GetSubsystem<UEmberSoundSubsystem>())
+	{
+		Sound->StopVoice(ActiveNPC.Get());
+	}
+
 	bIsSpeaking = false;
 	bSpeakingGreeting = false;
 	LineIndex = INDEX_NONE;
@@ -485,6 +516,38 @@ void UDialogueSubsystem::FinishResponse()
 	RefreshTopics();
 }
 
+void UDialogueSubsystem::SayGoodbye(const FDialogueInfoDef& Info)
+{
+	ANPCCharacter* NPC = ActiveNPC.Get();
+	if (!NPC)
+	{
+		return;
+	}
+
+	SaidInfoIds.Add(Info.InfoId);
+
+	if (Info.EventTag.IsValid())
+	{
+		if (UGameEventSubsystem* Events = GetGameInstance()->GetSubsystem<UGameEventSubsystem>())
+		{
+			Events->Publish(FGameEvent(Info.EventTag, Info.EventTargetId, ActiveInteractor.Get()));
+		}
+	}
+
+	// 방금 작별 인사를 했으니 이후 멀어질 때는 조용히 있음.
+	GreetStates.Add(NPC, ENPCGreetState::Departed);
+
+	// 대화를 먼저 끝내야(말하던 음성 정지, 대화 상태 해제) 작별 대사가 대화 밖 대사로 나옴.
+	EndDialogue();
+
+	TArray<FString> Parts;
+	for (const FText& Line : Info.Lines)
+	{
+		Parts.Add(Line.ToString());
+	}
+	SayAloud(NPC, FText::FromString(FString::Join(Parts, TEXT(" "))), Info.LineIds);
+}
+
 void UDialogueSubsystem::EndDialogue()
 {
 	if (UGameInstance* GameInstance = GetGameInstance())
@@ -495,6 +558,10 @@ void UDialogueSubsystem::EndDialogue()
 
 	ANPCCharacter* NPC = ActiveNPC.Get();
 	AActor* Interactor = ActiveInteractor.Get();
+	if (UEmberSoundSubsystem* Sound = GetGameInstance() ? GetGameInstance()->GetSubsystem<UEmberSoundSubsystem>() : nullptr)
+	{
+		Sound->StopVoice(NPC);
+	}
 	const bool bWasActive = ActiveNPC.IsValid() || ActiveNPC.IsStale();
 
 	// 대화별 상태를 먼저 모두 지워 다음 대화에 남는 것이 없게 함.
@@ -549,7 +616,7 @@ ENPCGreetState UDialogueSubsystem::GetGreetState(const ANPCCharacter* NPC) const
 	return State ? *State : ENPCGreetState::None;
 }
 
-bool UDialogueSubsystem::FindGreetingText(FName NPCId, bool bFarewell, FText& OutText)
+bool UDialogueSubsystem::FindGreetingText(FName NPCId, bool bFarewell, FText& OutText, TArray<FName>& OutLineIds)
 {
 	for (const FDialogueTopicDef& Topic : Topics)
 	{
@@ -570,18 +637,19 @@ bool UDialogueSubsystem::FindGreetingText(FName NPCId, bool bFarewell, FText& Ou
 			Parts.Add(Line.ToString());
 		}
 		OutText = FText::FromString(FString::Join(Parts, TEXT(" ")));
+		OutLineIds = Info.LineIds;
 		SaidInfoIds.Add(Info.InfoId);
 		return true;
 	}
 	return false;
 }
 
-void UDialogueSubsystem::SayAloud(ANPCCharacter* NPC, const FText& Text) const
+void UDialogueSubsystem::SayAloud(ANPCCharacter* NPC, const FText& Text, const TArray<FName>& LineIds) const
 {
 	UWorld* World = NPC ? NPC->GetWorld() : nullptr;
 	if (UAmbientConversationSubsystem* Ambient = World ? World->GetSubsystem<UAmbientConversationSubsystem>() : nullptr)
 	{
-		Ambient->SayLine(NPC, Text);
+		Ambient->SayLine(NPC, Text, LineIds);
 	}
 }
 
@@ -628,9 +696,10 @@ void UDialogueSubsystem::UpdateGreetings()
 			if (bNear && bInFront && !ActiveNPC.IsValid() && !NPC->IsInAmbientConversation())
 			{
 				FText Greeting;
-				if (FindGreetingText(NPC->GetDialogueId(), false, Greeting))
+				TArray<FName> GreetingLines;
+				if (FindGreetingText(NPC->GetDialogueId(), false, Greeting, GreetingLines))
 				{
-					SayAloud(NPC, Greeting);
+					SayAloud(NPC, Greeting, GreetingLines);
 				}
 				GreetStates.Add(NPC, ENPCGreetState::Greeted);
 			}
@@ -640,9 +709,10 @@ void UDialogueSubsystem::UpdateGreetings()
 			if (State == ENPCGreetState::Greeted && !ActiveNPC.IsValid())
 			{
 				FText Farewell;
-				if (FindGreetingText(NPC->GetDialogueId(), true, Farewell))
+				TArray<FName> FarewellLines;
+				if (FindGreetingText(NPC->GetDialogueId(), true, Farewell, FarewellLines))
 				{
-					SayAloud(NPC, Farewell);
+					SayAloud(NPC, Farewell, FarewellLines);
 				}
 			}
 			GreetStates.Remove(NPC);

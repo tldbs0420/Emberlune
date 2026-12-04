@@ -87,3 +87,6 @@ Source/**/README.md
 
 # Pre-World-Partition source map (~400MB, over the GitHub file limit). The game uses TestMap_WP.
 Content/Levels/TestMap.umap
+
+# 음성 원본 wav (임포트된 uasset만 커밋)
+Data/Sounds/Voice/

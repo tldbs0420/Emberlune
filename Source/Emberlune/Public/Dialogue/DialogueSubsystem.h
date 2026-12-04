@@ -42,6 +42,8 @@ struct FDialogueInfoDef
 	FName TopicId;
 	TArray<FString> Conditions;
 	TArray<FText> Lines;
+	/** Lines와 같은 순서의 대사 행 이름 (음성 파일 이름에 쓰임). */
+	TArray<FName> LineIds;
 	int32 Priority = 0;
 	bool bSayOnce = false;
 	bool bGoodbye = false;
@@ -85,7 +87,7 @@ public:
 	bool StartDialogue(ANPCCharacter* NPC, AActor* Interactor = nullptr);
 
 	/** 현재 목록에 있는 토픽의 응답을 재생함. 인사 중에 고르면 인사가 끝난 직후 대답하고,
-	 *  다른 응답 중에 고르면 무시함. */
+	 *  다른 응답 중에 고르면 무시함. 작별 응답(bGoodbye)은 언제 골라도 바로 대화를 끝냄. */
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|Dialogue")
 	void SelectTopic(FName TopicId);
 
@@ -146,6 +148,9 @@ private:
 	void RefreshTopics();
 	void FinishResponse();
 
+	/** 작별 응답: 대화를 즉시 끝내고 대사는 대화 밖 대사(자막 + 음성)로 따로 말함. */
+	void SayGoodbye(const FDialogueInfoDef& Info);
+
 	/** NPC의 인사 토픽(bGreeting)을 재생함. 조건을 통과하는 인사가 없으면 false. */
 	bool PlayGreeting(FName NPCId);
 
@@ -156,10 +161,10 @@ private:
 	void UpdateGreetings();
 
 	/** NPC 인사(bGreeting 토픽) 또는 작별(bGoodbye 응답)의 대사를 이어 붙인 것. */
-	bool FindGreetingText(FName NPCId, bool bFarewell, FText& OutText);
+	bool FindGreetingText(FName NPCId, bool bFarewell, FText& OutText, TArray<FName>& OutLineIds);
 
 	/** 대화 밖에서 NPC가 Text를 한 마디 말함 (자막). */
-	void SayAloud(ANPCCharacter* NPC, const FText& Text) const;
+	void SayAloud(ANPCCharacter* NPC, const FText& Text, const TArray<FName>& LineIds) const;
 
 	ENPCGreetState GetGreetState(const ANPCCharacter* NPC) const;
 	void CheckRange();
@@ -216,4 +221,7 @@ private:
 
 	float MinLineSeconds = 1.5f;
 	float SecondsPerCharacter = 0.06f;
+
+	/** 음성이 있는 대사는 음성 길이 + 이만큼 뒤에 다음 대사로 넘어감. */
+	float VoicePadding = 0.35f;
 };

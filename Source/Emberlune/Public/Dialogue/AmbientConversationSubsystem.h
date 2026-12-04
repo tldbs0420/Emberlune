@@ -19,6 +19,8 @@ struct FAmbientLineDef
 {
 	FName Speaker;
 	FText Text;
+	/** 대사 행 이름 (음성 파일 이름에 쓰임). */
+	FName LineId;
 };
 
 /** 런타임에서 쓰는 대화 (FAmbientConversationRow + 순서대로 정렬된 대사). */
@@ -65,7 +67,7 @@ public:
 
 	/** 대화 밖에서 Speaker가 하는 한 마디(인사, 작별). 플레이어가 충분히 가까우면
 	 *  자막으로 표시됨. Speaker가 대화 중이면 무시함. */
-	void SayLine(ANPCCharacter* Speaker, const FText& Line);
+	void SayLine(ANPCCharacter* Speaker, const FText& Line, const TArray<FName>& LineIds = {});
 
 	/** 플레이어가 들을 만큼 가까운 대사. */
 	UPROPERTY(BlueprintAssignable, Category = "Emberlune|Conversation")
@@ -90,6 +92,12 @@ private:
 
 	/** 플레이어가 Speaker를 들을 수 있고 더 가까운 화자가 표시 중이 아니면 Line을 자막으로 보여 줌. */
 	void ShowHeardLine(ANPCCharacter* Speaker, const FText& Line, float Duration);
+
+	/** Speaker의 음성을 재생하고 길이(초)를 돌려줌. 음성이 없으면 0. */
+	float PlayVoice(ANPCCharacter* Speaker, const TArray<FName>& LineIds) const;
+
+	/** 음성이 있는 대사는 음성 길이 + 이만큼 뒤에 다음 대사로 넘어감. */
+	float VoicePadding = 0.5f;
 
 	/** 플레이어가 화자의 소리가 들리지 않는 곳으로 가면 자막을 지움. */
 	void CheckSubtitleRange();

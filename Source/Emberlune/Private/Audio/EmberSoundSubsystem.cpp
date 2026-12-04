@@ -1,10 +1,14 @@
 #include "Audio/EmberSoundSubsystem.h"
 #include "Emberlune.h"
+#include "Components/AudioComponent.h"
 #include "Engine/DataTable.h"
 #include "Engine/GameInstance.h"
+#include "GameFramework/Actor.h"
 #include "Kismet/GameplayStatics.h"
+#include "Misc/PackageName.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundBase.h"
+#include "TimerManager.h"
 #include "Core/EmberDataSettings.h"
 #include "Data/EmberDataRows.h"
 #include "Quest/QuestSubsystem.h"
@@ -21,6 +25,10 @@ void UEmberSoundSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	WorldAttenuation = NewObject<USoundAttenuation>(this);
 	WorldAttenuation->Attenuation.AttenuationShapeExtents = FVector(400.f);
 	WorldAttenuation->Attenuation.FalloffDistance = 1600.f;
+
+	VoiceAttenuation = NewObject<USoundAttenuation>(this);
+	VoiceAttenuation->Attenuation.AttenuationShapeExtents = FVector(600.f);
+	VoiceAttenuation->Attenuation.FalloffDistance = 1400.f;
 
 	LoadContent();
 }
@@ -86,6 +94,113 @@ UAudioComponent* UEmberSoundSubsystem::SpawnMusic(FName SoundId, const UWorld* W
 {
 	const FLoadedSound* Picked = Pick(SoundId);
 	return Picked ? UGameplayStatics::CreateSound2D(World, Picked->Sound, Picked->Volume) : nullptr;
+}
+
+USoundBase* UEmberSoundSubsystem::FindVoice(FName NPCId, FName LineId)
+{
+	const FString AssetName = FString::Printf(TEXT("VO_%s_%s"), *NPCId.ToString(), *LineId.ToString());
+	const FName Key(*AssetName);
+	if (const TObjectPtr<USoundBase>* Cached = VoiceCache.Find(Key))
+	{
+		return *Cached;
+	}
+
+	FString Directory = UEmberDataSettings::Get()->VoiceDirectory;
+	Directory.RemoveFromEnd(TEXT("/"));
+	const FString PackageName = FString::Printf(TEXT("%s/%s/%s"), *Directory, *NPCId.ToString(), *AssetName);
+
+	// 아직 녹음하지 않은 대사가 많으니, 없는 패키지는 로드를 시도하지 않음 (경고 로그 방지).
+	USoundBase* Sound = nullptr;
+	if (FPackageName::DoesPackageExist(PackageName))
+	{
+		Sound = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("%s.%s"), *PackageName, *AssetName));
+	}
+	VoiceCache.Add(Key, Sound);
+	return Sound;
+}
+
+float UEmberSoundSubsystem::PlayVoice(AActor* Speaker, FName NPCId, const TArray<FName>& LineIds)
+{
+	StopVoice(Speaker);
+	if (!IsValid(Speaker))
+	{
+		return 0.f;
+	}
+
+	// 사라진 화자의 기록 정리.
+	for (auto It = Voices.CreateIterator(); It; ++It)
+	{
+		if (!It.Key().IsValid())
+		{
+			It.RemoveCurrent();
+		}
+	}
+
+	FVoicePlayback Playback;
+	float TotalSeconds = 0.f;
+	for (const FName LineId : LineIds)
+	{
+		if (USoundBase* Sound = FindVoice(NPCId, LineId))
+		{
+			TotalSeconds += Sound->GetDuration() + (Playback.Queue.IsEmpty() ? 0.f : VoiceGap);
+			Playback.Queue.Add(Sound);
+		}
+	}
+
+	if (Playback.Queue.IsEmpty())
+	{
+		return 0.f;
+	}
+
+	Voices.Add(Speaker, MoveTemp(Playback));
+	PlayNextVoice(Speaker);
+	return TotalSeconds;
+}
+
+void UEmberSoundSubsystem::PlayNextVoice(TWeakObjectPtr<AActor> Speaker)
+{
+	FVoicePlayback* Playback = Voices.Find(Speaker);
+	AActor* Actor = Speaker.Get();
+	if (!Playback || !Actor)
+	{
+		Voices.Remove(Speaker);
+		return;
+	}
+
+	++Playback->Index;
+	if (!Playback->Queue.IsValidIndex(Playback->Index))
+	{
+		Voices.Remove(Speaker);
+		return;
+	}
+
+	// 머리 높이쯤에서 들리게 하고, 화자를 따라 움직임.
+	USoundBase* Sound = Playback->Queue[Playback->Index];
+	Playback->Component = UGameplayStatics::SpawnSoundAttached(Sound, Actor->GetRootComponent(), NAME_None,
+		FVector(0.f, 0.f, 60.f), EAttachLocation::KeepRelativeOffset, /*bStopWhenAttachedToDestroyed*/ true,
+		UEmberDataSettings::Get()->VoiceVolume, 1.f, 0.f, VoiceAttenuation);
+
+	if (Playback->Queue.IsValidIndex(Playback->Index + 1))
+	{
+		Actor->GetWorldTimerManager().SetTimer(Playback->NextTimer,
+			FTimerDelegate::CreateUObject(this, &UEmberSoundSubsystem::PlayNextVoice, Speaker),
+			Sound->GetDuration() + VoiceGap, false);
+	}
+}
+
+void UEmberSoundSubsystem::StopVoice(AActor* Speaker)
+{
+	FVoicePlayback Playback;
+	if (!Speaker || !Voices.RemoveAndCopyValue(Speaker, Playback))
+	{
+		return;
+	}
+
+	Speaker->GetWorldTimerManager().ClearTimer(Playback.NextTimer);
+	if (UAudioComponent* Component = Playback.Component.Get())
+	{
+		Component->Stop();
+	}
 }
 
 void UEmberSoundSubsystem::HandleQuestProgressed(FName QuestId, EQuestProgress Progress)

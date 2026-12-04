@@ -1,7 +1,11 @@
 #include "Player/EmberPlayerController.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
+#include "Framework/Application/IInputProcessor.h"
+#include "Framework/Application/SlateApplication.h"
 #include "Engine/GameInstance.h"
+#include "Engine/GameViewportClient.h"
+#include "Widgets/SViewport.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "InputActionValue.h"
@@ -71,6 +75,8 @@ void AEmberPlayerController::BeginPlay()
 
 void AEmberPlayerController::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	SetDialogueCameraInput(false);
+
 	if (const UGameInstance* GameInstance = GetGameInstance())
 	{
 		if (UDialogueSubsystem* Dialogue = GameInstance->GetSubsystem<UDialogueSubsystem>())
@@ -207,11 +213,13 @@ void AEmberPlayerController::SetUIOpen(bool bOpen)
 void AEmberPlayerController::HandleDialogueStarted(ANPCCharacter* NPC)
 {
 	SetInputLockedFor(EmberInputLock::Dialogue, true);
+	SetDialogueCameraInput(true);
 }
 
 void AEmberPlayerController::HandleDialogueEnded(ANPCCharacter* NPC)
 {
 	SetInputLockedFor(EmberInputLock::Dialogue, false);
+	SetDialogueCameraInput(false);
 }
 
 void AEmberPlayerController::HandleWorldReady()
@@ -265,6 +273,22 @@ void AEmberPlayerController::OnMove(const FInputActionValue& Value)
 	}
 }
 
+bool AEmberPlayerController::IsLockedOnlyByDialogue() const
+{
+	if (!LockReasons.Contains(EmberInputLock::Dialogue))
+	{
+		return false;
+	}
+	for (const FName& Reason : LockReasons)
+	{
+		if (Reason != EmberInputLock::Dialogue && Reason != EmberInputLock::UI)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
 void AEmberPlayerController::OnLook(const FInputActionValue& Value)
 {
 	if (bInputLocked)
@@ -280,6 +304,162 @@ void AEmberPlayerController::OnLook(const FInputActionValue& Value)
 		}
 		EmberCharacter->Look(Value.Get<FVector2D>() * Sensitivity);
 	}
+}
+
+// ---------------------------------------------------------------- 대화 중 카메라
+
+// 대화 화면(CommonUI)이 열려 있으면 마우스 입력이 위젯에서 처리되어 게임 입력(IA_Look / IA_Zoom)까지
+// 오지 않음. 그래서 대화 동안만 Slate 입력을 위젯보다 먼저 엿보고 카메라를 직접 움직임.
+// 좌클릭은 소비하지 않아서 주제 버튼은 그대로 눌림.
+// 누르고 있는 동안 커서를 숨기고 누른 자리에 고정한 채, 매 틱 커서가 밀려난 만큼 시점을 돌림
+// (화면 끝에 막히지 않음).
+class FEmberDialogueCameraInput : public IInputProcessor
+{
+public:
+	explicit FEmberDialogueCameraInput(AEmberPlayerController* InOwner) : Owner(InOwner) {}
+
+	virtual ~FEmberDialogueCameraInput() override
+	{
+		if (FSlateApplication::IsInitialized())
+		{
+			StopDrag(FSlateApplication::Get());
+		}
+	}
+
+	virtual void Tick(const float DeltaTime, FSlateApplication& SlateApp, TSharedRef<ICursor> Cursor) override
+	{
+		if (!bDragging)
+		{
+			return;
+		}
+
+		const FVector2D Delta = SlateApp.GetCursorPos() - Anchor;
+		if (!Delta.IsNearlyZero())
+		{
+			if (Owner.IsValid())
+			{
+				Owner->ApplyDialogueLook(Delta);
+			}
+			SlateApp.SetCursorPos(Anchor);
+		}
+	}
+
+	virtual bool HandleMouseButtonDownEvent(FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override
+	{
+		if (MouseEvent.GetEffectingButton() == EKeys::LeftMouseButton && Owner.IsValid() && Owner->CanDialogueLookAt(MouseEvent.GetScreenSpacePosition()))
+		{
+			bDragging = true;
+			Anchor = SlateApp.GetCursorPos();
+			if (TSharedPtr<ICursor> PlatformCursor = SlateApp.GetPlatformCursor())
+			{
+				PlatformCursor->Show(false);
+			}
+		}
+		return false;
+	}
+
+	virtual bool HandleMouseButtonUpEvent(FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override
+	{
+		if (MouseEvent.GetEffectingButton() == EKeys::LeftMouseButton)
+		{
+			StopDrag(SlateApp);
+		}
+		return false;
+	}
+
+	virtual bool HandleMouseMoveEvent(FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override
+	{
+		// 끄는 동안의 이동(커서를 되돌리는 것 포함)은 위젯에 보내지 않음: 마우스 올림 효과가 깜빡이지 않게.
+		return bDragging;
+	}
+
+	virtual bool HandleMouseWheelOrGestureEvent(FSlateApplication& SlateApp, const FPointerEvent& InWheelEvent, const FPointerEvent* InGestureEvent) override
+	{
+		return Owner.IsValid() && Owner->ApplyDialogueZoom(InWheelEvent.GetWheelDelta());
+	}
+
+	virtual const TCHAR* GetDebugName() const override { return TEXT("EmberDialogueCameraInput"); }
+
+private:
+	void StopDrag(FSlateApplication& SlateApp)
+	{
+		if (!bDragging)
+		{
+			return;
+		}
+		bDragging = false;
+		if (TSharedPtr<ICursor> PlatformCursor = SlateApp.GetPlatformCursor())
+		{
+			PlatformCursor->Show(true);
+		}
+	}
+
+	TWeakObjectPtr<AEmberPlayerController> Owner;
+	bool bDragging = false;
+
+	/** 누른 자리 (데스크톱 좌표). 끄는 동안 커서를 여기로 되돌림. */
+	FVector2D Anchor = FVector2D::ZeroVector;
+};
+
+void AEmberPlayerController::SetDialogueCameraInput(bool bEnable)
+{
+	if (!FSlateApplication::IsInitialized())
+	{
+		return;
+	}
+
+	if (bEnable && !DialogueCameraInput.IsValid())
+	{
+		DialogueCameraInput = MakeShared<FEmberDialogueCameraInput>(this);
+		FSlateApplication::Get().RegisterInputPreProcessor(DialogueCameraInput);
+	}
+	else if (!bEnable && DialogueCameraInput.IsValid())
+	{
+		FSlateApplication::Get().UnregisterInputPreProcessor(DialogueCameraInput);
+		DialogueCameraInput.Reset();
+	}
+}
+
+bool AEmberPlayerController::CanDialogueLookAt(const FVector2D& ScreenPosition) const
+{
+	// 대화 위에 다른 화면(메뉴 등)이 열려 있거나, 게임 화면 밖(PIE의 에디터 패널 등)을 누르면 끌지 않음.
+	if (!GetEmberCharacter() || !IsLockedOnlyByDialogue())
+	{
+		return false;
+	}
+	const ULocalPlayer* LocalPlayer = GetLocalPlayer();
+	const UGameViewportClient* ViewportClient = LocalPlayer ? LocalPlayer->ViewportClient.Get() : nullptr;
+	const TSharedPtr<SViewport> ViewportWidget = ViewportClient ? ViewportClient->GetGameViewportWidget() : nullptr;
+	return ViewportWidget.IsValid() && ViewportWidget->GetTickSpaceGeometry().IsUnderLocation(ScreenPosition);
+}
+
+void AEmberPlayerController::ApplyDialogueLook(const FVector2D& CursorDelta)
+{
+	AEmberCharacter* EmberCharacter = GetEmberCharacter();
+	if (!EmberCharacter || !IsLockedOnlyByDialogue())
+	{
+		return;
+	}
+
+	float Sensitivity = 1.f;
+	if (const UEmberGameUserSettings* Settings = UEmberGameUserSettings::Get())
+	{
+		Sensitivity = Settings->GetMouseSensitivity();
+	}
+
+	// IMC_Default의 Mouse2D(Y 반전)가 OnLook에 주는 값과 같은 방향: 화면 좌표 그대로 (아래로 끌면 아래를 봄).
+	EmberCharacter->Look(CursorDelta * Sensitivity * DialogueLookScale);
+}
+
+bool AEmberPlayerController::ApplyDialogueZoom(float WheelDelta)
+{
+	AEmberCharacter* EmberCharacter = GetEmberCharacter();
+	if (!EmberCharacter || !IsLockedOnlyByDialogue() || FMath::IsNearlyZero(WheelDelta))
+	{
+		return false;
+	}
+	EmberCharacter->GetEmberCamera()->AddZoom(WheelDelta);
+	return true;
 }
 
 void AEmberPlayerController::OnJumpStarted(const FInputActionValue& Value)

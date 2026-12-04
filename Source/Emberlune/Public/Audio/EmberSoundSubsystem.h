@@ -5,10 +5,12 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Engine/TimerHandle.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Core/EmberTypes.h"
 #include "EmberSoundSubsystem.generated.h"
 
+class AActor;
 class UAudioComponent;
 class USoundAttenuation;
 class USoundBase;
@@ -53,6 +55,15 @@ struct FLoadedSoundGroup
 	TArray<FLoadedSound> Variants;
 };
 
+/** 한 화자가 말하고 있는 음성 (대사 여러 개면 차례로). */
+struct FVoicePlayback
+{
+	TArray<USoundBase*> Queue;
+	int32 Index = INDEX_NONE;
+	TWeakObjectPtr<UAudioComponent> Component;
+	FTimerHandle NextTimer;
+};
+
 UCLASS()
 class UEmberSoundSubsystem : public UGameInstanceSubsystem
 {
@@ -71,6 +82,14 @@ public:
 	/** 배경음악용 컴포넌트를 만듦 (재생은 호출한 쪽이 시작). */
 	UAudioComponent* SpawnMusic(FName SoundId, const UWorld* World);
 
+	/** Speaker가 대사를 소리 내어 말함. 음성은 VoiceDirectory의 VO_<NPCId>_<LineId>이고,
+	 *  여러 개면 이어서 재생함. Speaker가 말하던 음성은 끊음.
+	 *  반환: 전체 길이(초). 음성 파일이 하나도 없으면 0 (호출한 쪽은 글자 수로 시간을 정함). */
+	float PlayVoice(AActor* Speaker, FName NPCId, const TArray<FName>& LineIds);
+
+	/** Speaker가 말하던 음성을 멈춤. */
+	void StopVoice(AActor* Speaker);
+
 private:
 	UFUNCTION()
 	void HandleQuestProgressed(FName QuestId, EQuestProgress Progress);
@@ -80,10 +99,28 @@ private:
 
 	const FLoadedSound* Pick(FName SoundId) const;
 
+	/** 음성 에셋을 찾음. 없는 파일도 nullptr로 기억해 다시 찾지 않음. */
+	USoundBase* FindVoice(FName NPCId, FName LineId);
+
+	void PlayNextVoice(TWeakObjectPtr<AActor> Speaker);
+
 	UPROPERTY()
 	TMap<FName, FLoadedSoundGroup> SoundsById;
 
 	/** 월드 소리 공용 감쇠. */
 	UPROPERTY()
 	TObjectPtr<USoundAttenuation> WorldAttenuation;
+
+	/** 음성 감쇠. 대화 거리에서는 또렷하고, 조금 떨어지면 엿듣는 정도. */
+	UPROPERTY()
+	TObjectPtr<USoundAttenuation> VoiceAttenuation;
+
+	/** 에셋 이름(VO_...) → 음성. 로드한 음성을 붙잡아 둠 (FVoicePlayback은 이 캐시를 가리킴). */
+	UPROPERTY()
+	TMap<FName, TObjectPtr<USoundBase>> VoiceCache;
+
+	TMap<TWeakObjectPtr<AActor>, FVoicePlayback> Voices;
+
+	/** 한 화자가 대사 여러 개를 이어 말할 때 사이 쉼(초). */
+	float VoiceGap = 0.25f;
 };
