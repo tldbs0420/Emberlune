@@ -75,7 +75,9 @@ enum class EEmberMenuTab : uint8
 {
 	Quests,
 	System,
-	Options
+	Options,
+	/** 조작 키 안내. */
+	Controls
 };
 
 /** 영속 오브젝트의 바뀐 상태를 담은 작은 기록 (Memento). 소유 셀이 언로드돼도 유지됨. */

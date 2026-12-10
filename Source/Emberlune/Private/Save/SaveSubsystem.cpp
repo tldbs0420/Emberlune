@@ -106,13 +106,13 @@ bool USaveSubsystem::LoadGame(const FString& Slot)
 {
 	if (bIsSaving || !Storage)
 	{
-		OnLoadFinished.Broadcast(false, LOCTEXT("Busy", "A save is in progress."));
+		OnLoadFinished.Broadcast(false, LOCTEXT("Busy", "저장하는 중입니다."));
 		return false;
 	}
 
 	if (!Storage->Exists(Slot))
 	{
-		OnLoadFinished.Broadcast(false, LOCTEXT("NoFile", "There is no save file."));
+		OnLoadFinished.Broadcast(false, LOCTEXT("NoFile", "저장 파일이 없습니다."));
 		return false;
 	}
 
@@ -120,14 +120,14 @@ bool USaveSubsystem::LoadGame(const FString& Slot)
 	if (!Data)
 	{
 		// 절반만 읽은 상태로는 절대 시작하지 않음.
-		OnLoadFinished.Broadcast(false, LOCTEXT("Corrupt", "The save file is damaged."));
+		OnLoadFinished.Broadcast(false, LOCTEXT("Corrupt", "저장 파일이 손상되었습니다."));
 		return false;
 	}
 
 	if (Data->SaveVersion > CurrentSaveVersion || (Data->SaveVersion < CurrentSaveVersion && !MigrateSave(*Data)))
 	{
 		UE_LOG(LogEmberlune, Warning, TEXT("[Save] Slot '%s' has version %d, current is %d."), *Slot, Data->SaveVersion, CurrentSaveVersion);
-		OnLoadFinished.Broadcast(false, LOCTEXT("Version", "The save file was made by an incompatible version."));
+		OnLoadFinished.Broadcast(false, LOCTEXT("Version", "호환되지 않는 버전의 저장 파일입니다."));
 		return false;
 	}
 

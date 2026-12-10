@@ -163,6 +163,28 @@ EQuestResult UQuestSubsystem::TryComplete(FName QuestId)
 	CompletedQuestIds.Add(QuestId);
 	OnQuestUpdated.Broadcast(QuestId);
 	OnQuestProgressed.Broadcast(QuestId, EQuestProgress::Completed);
+
+	// 아이템을 가져가고 보상을 주는 일은 이벤트로만 요청함. 퀘스트는 인벤토리를 모름.
+	if (UGameEventSubsystem* Events = GetGameInstance()->GetSubsystem<UGameEventSubsystem>())
+	{
+		// 모으기 목표의 아이템은 의뢰인에게 넘김 (예: 약초 3개).
+		if (const TArray<FQuestObjectiveDef>* Defs = ObjectivesByQuest.Find(QuestId))
+		{
+			for (const FQuestObjectiveDef& Def : *Defs)
+			{
+				if (Def.ObjectiveType == EQuestObjectiveType::CollectItem)
+				{
+					Events->Publish(FGameEvent(EmberTags::Event_Item_Remove, Def.TargetId, nullptr, Def.bOneShot ? 1 : Def.RequiredCount));
+				}
+			}
+		}
+
+		const FQuestRow* Row = QuestsById.Find(QuestId);
+		if (Row && !Row->RewardItem.IsNone())
+		{
+			Events->Publish(FGameEvent(EmberTags::Event_Item_Grant, Row->RewardItem, nullptr, FMath::Max(1, Row->RewardCount)));
+		}
+	}
 	return EQuestResult::Completed;
 }
 

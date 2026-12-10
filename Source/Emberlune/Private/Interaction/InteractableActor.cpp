@@ -23,9 +23,9 @@ AInteractableActor::AInteractableActor()
 	StateComponent = CreateDefaultSubobject<UPersistentStateComponent>(TEXT("StateComponent"));
 
 	EventTag = EmberTags::Event_Interact;
-	InteractionPrompt = LOCTEXT("DefaultPrompt", "Use");
-	ConditionFailedText = LOCTEXT("ConditionFailed", "You can't use this yet.");
-	AlreadyUsedText = LOCTEXT("AlreadyUsed", "Already used.");
+	InteractionPrompt = LOCTEXT("DefaultPrompt", "사용하기");
+	ConditionFailedText = LOCTEXT("ConditionFailed", "아직 사용할 수 없습니다.");
+	AlreadyUsedText = LOCTEXT("AlreadyUsed", "이미 사용했습니다.");
 }
 
 void AInteractableActor::PostInitializeComponents()
@@ -116,7 +116,7 @@ void AInteractableActor::PublishEvent(AActor* Interactor)
 	{
 		if (UGameEventSubsystem* Events = GameInstance->GetSubsystem<UGameEventSubsystem>())
 		{
-			Events->Publish(FGameEvent(EventTag, TargetId, Interactor));
+			Events->Publish(FGameEvent(EventTag, TargetId, Interactor, GetEventCount()));
 		}
 	}
 }
@@ -134,7 +134,7 @@ ADoorActor::ADoorActor()
 	DoorMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("DoorMesh"));
 	DoorMesh->SetupAttachment(Hinge);
 
-	InteractionPrompt = LOCTEXT("DoorPrompt", "Open / Close");
+	InteractionPrompt = LOCTEXT("DoorPrompt", "열기 / 닫기");
 }
 
 void ADoorActor::DoInteract(AActor* Interactor)
@@ -213,7 +213,7 @@ AButtonActor::AButtonActor()
 	StatusLight->SetAttenuationRadius(700.f);
 	StatusLight->SetCastShadows(false);
 
-	InteractionPrompt = LOCTEXT("ButtonPrompt", "Press");
+	InteractionPrompt = LOCTEXT("ButtonPrompt", "누르기");
 }
 
 void AButtonActor::OnConstruction(const FTransform& Transform)

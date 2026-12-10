@@ -1,3 +1,4 @@
 ﻿---,QuestId,Order,ObjectiveType,TargetId,RequiredCount,bOneShot,Description
 Q_Temple_1,Q_Temple,1,VisitLocation,Temple,1,TRUE,숲 속 사원 찾기
 Q_Temple_2,Q_Temple,2,Interact,TempleLever,1,TRUE,수로 레버 당기기
+Q_Herb_1,Q_Herb,1,CollectItem,Herb,3,FALSE,약초 모으기

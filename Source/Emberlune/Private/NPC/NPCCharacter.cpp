@@ -41,9 +41,9 @@ ANPCCharacter::ANPCCharacter()
 
 	FootstepComponent = CreateDefaultSubobject<UFootstepComponent>(TEXT("FootstepComponent"));
 
-	DisplayName = LOCTEXT("DefaultName", "Villager");
-	TalkPrompt = LOCTEXT("Talk", "Talk");
-	TalkBusyPrompt = LOCTEXT("TalkBusy", "Talk (in conversation)");
+	DisplayName = LOCTEXT("DefaultName", "마을 주민");
+	TalkPrompt = LOCTEXT("Talk", "대화하기");
+	TalkBusyPrompt = LOCTEXT("TalkBusy", "대화하기 (다른 사람과 이야기 중)");
 }
 
 void ANPCCharacter::OnConstruction(const FTransform& Transform)
@@ -140,7 +140,7 @@ bool ANPCCharacter::CanInteract(AActor* Interactor, FText& OutReason) const
 	const UDialogueSubsystem* Dialogue = GameInstance ? GameInstance->GetSubsystem<UDialogueSubsystem>() : nullptr;
 	if (!Dialogue || !Dialogue->HasAnyTopic(this))
 	{
-		OutReason = LOCTEXT("NothingToSay", "Has nothing to say right now.");
+		OutReason = LOCTEXT("NothingToSay", "지금은 할 이야기가 없습니다.");
 		return false;
 	}
 

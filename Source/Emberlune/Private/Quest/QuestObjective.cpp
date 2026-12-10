@@ -16,6 +16,9 @@ UQuestObjective* UQuestObjective::Create(UObject* Outer, const FQuestObjectiveDe
 	case EQuestObjectiveType::TalkToNPC:
 		ObjectiveClass = UTalkToNPCObjective::StaticClass();
 		break;
+	case EQuestObjectiveType::CollectItem:
+		ObjectiveClass = UCollectItemObjective::StaticClass();
+		break;
 	}
 
 	if (!ObjectiveClass)
@@ -56,6 +59,17 @@ bool UInteractObjective::HandleEvent(const FGameEvent& Event)
 bool UTalkToNPCObjective::HandleEvent(const FGameEvent& Event)
 {
 	return CountIfMatching(Event, EmberTags::Event_Dialogue_Ended);
+}
+
+bool UCollectItemObjective::HandleEvent(const FGameEvent& Event)
+{
+	if (IsSatisfied() || !Event.EventTag.MatchesTagExact(EmberTags::Event_Item_Acquired) || Event.TargetId != TargetId)
+	{
+		return false;
+	}
+
+	SetCurrentCount(CurrentCount + FMath::Max(1, Event.Count));
+	return true;
 }
 
 bool UQuestInstance::AreObjectivesDone() const

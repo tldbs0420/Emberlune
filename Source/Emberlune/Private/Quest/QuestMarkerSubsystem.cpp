@@ -6,6 +6,9 @@
 #include "GameFramework/PlayerController.h"
 #include "Data/EmberDataRows.h"
 #include "Interaction/InteractableActor.h"
+#include "Interaction/PickupActor.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/Pawn.h"
 #include "Interaction/TravelDoor.h"
 #include "NPC/NPCCharacter.h"
 #include "Quest/QuestSubsystem.h"
@@ -107,6 +110,24 @@ bool UQuestMarkerSubsystem::FindTarget(EQuestObjectiveType Type, FName TargetId,
 				return true;
 			}
 		}
+	}
+	else if (Type == EQuestObjectiveType::CollectItem)
+	{
+		// 아직 줍지 않은 것 중 플레이어에게 가장 가까운 것.
+		const APlayerController* PlayerController = GetWorld()->GetFirstPlayerController();
+		const APawn* Pawn = PlayerController ? PlayerController->GetPawn() : nullptr;
+		const FVector From = Pawn ? Pawn->GetActorLocation() : FVector::ZeroVector;
+		double BestDistSq = TNumericLimits<double>::Max();
+		for (TActorIterator<APickupActor> It(GetWorld()); It; ++It)
+		{
+			const double DistSq = FVector::DistSquared(From, It->GetActorLocation());
+			if (It->GetTargetId() == TargetId && !It->IsActivated() && DistSq < BestDistSq)
+			{
+				BestDistSq = DistSq;
+				OutLocation = It->GetActorLocation();
+			}
+		}
+		return BestDistSq < TNumericLimits<double>::Max();
 	}
 	else
 	{

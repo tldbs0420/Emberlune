@@ -1,7 +1,6 @@
 ﻿---,TopicId,Conditions,Priority,bSayOnce,bGoodbye,EventTag,EventTargetId
 I_Elder_Greet,T_Elder_Greet,,0,FALSE,FALSE,,
 I_Elder_Quest_Offer,T_Elder_Quest,QuestNotStarted:Q_Temple,0,FALSE,FALSE,,
-I_Elder_Quest_Active,T_Elder_Quest,QuestActive:Q_Temple,0,FALSE,FALSE,,
 I_Elder_Quest_Done,T_Elder_Quest,QuestCompleted:Q_Temple,0,FALSE,FALSE,,
 I_Elder_Accept,T_Elder_Accept,QuestNotStarted:Q_Temple,0,FALSE,FALSE,Event.Quest.Accept,Q_Temple
 I_Elder_Decline,T_Elder_Decline,QuestNotStarted:Q_Temple,0,FALSE,FALSE,,
@@ -15,6 +14,12 @@ I_Merchant_Wares,T_Merchant_Wares,,0,FALSE,FALSE,,
 I_Merchant_Bye,T_Merchant_Bye,,0,FALSE,TRUE,,
 I_Villager_Greet,T_Villager_Greet,,0,FALSE,FALSE,,
 I_Villager_Elder,T_Villager_Elder,,0,FALSE,FALSE,,
+I_Villager_Quest_Offer,T_Villager_Quest,QuestNotStarted:Q_Herb,0,FALSE,FALSE,,
+I_Villager_Quest_Done,T_Villager_Quest,QuestCompleted:Q_Herb,0,FALSE,FALSE,,
+I_Villager_Accept,T_Villager_Accept,QuestNotStarted:Q_Herb,0,FALSE,FALSE,Event.Quest.Accept,Q_Herb
+I_Villager_Decline,T_Villager_Decline,QuestNotStarted:Q_Herb,0,FALSE,FALSE,,
+I_Villager_Report_Done,T_Villager_Report,QuestReady:Q_Herb,10,FALSE,FALSE,Event.Quest.Report,Q_Herb
+I_Villager_Report_NotYet,T_Villager_Report,QuestActive:Q_Herb,0,FALSE,FALSE,,
 I_Villager_Bye,T_Villager_Bye,,0,FALSE,TRUE,,
 I_Guard_Greet,T_Guard_Greet,,0,FALSE,FALSE,,
 I_Guard_Temple,T_Guard_Temple,,0,FALSE,FALSE,,

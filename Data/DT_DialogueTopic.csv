@@ -11,8 +11,12 @@ T_Merchant_Greet,Merchant,,10,,FALSE,TRUE
 T_Merchant_Wares,Merchant,이번엔 뭐가 들어왔어요?,5,,FALSE,FALSE
 T_Merchant_Bye,Merchant,다음에 또 올게요.,-10,,FALSE,FALSE
 T_Villager_Greet,Villager,,10,,FALSE,TRUE
-T_Villager_Elder,Villager,촌장님은 요즘 어떠세요?,5,,FALSE,FALSE
-T_Villager_Bye,Villager,그럼 이만.,-10,,FALSE,FALSE
+T_Villager_Elder,Villager,촌장님은 요즘 어때?,5,,FALSE,FALSE
+T_Villager_Quest,Villager,뭔가 고민 있어?,6,T_Villager_Accept; T_Villager_Decline,FALSE,FALSE
+T_Villager_Accept,Villager,내가 구해 올게.,2,,TRUE,FALSE
+T_Villager_Decline,Villager,지금은 좀 바빠.,1,,TRUE,FALSE
+T_Villager_Report,Villager,약초 말인데...,8,,FALSE,FALSE
+T_Villager_Bye,Villager,그럼 갈게.,-10,,FALSE,FALSE
 T_Guard_Greet,Guard,,10,,FALSE,TRUE
 T_Guard_Temple,Guard,사원은 위험한가요?,5,,FALSE,FALSE
 T_Guard_Bye,Guard,수고하세요.,-10,,FALSE,FALSE

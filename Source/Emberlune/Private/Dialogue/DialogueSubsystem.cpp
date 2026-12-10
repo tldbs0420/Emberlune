@@ -408,6 +408,9 @@ void UDialogueSubsystem::SelectTopic(FName TopicId)
 		return;
 	}
 
+	// 고른 토픽의 대답이 다 끝날 때까지 선택지를 숨김. 끝나면 FinishResponse가 다시 보여 줌.
+	HideTopics();
+
 	// 인사 중에 고른 토픽: 인사가 끝나는 대로 대답함 (FinishResponse).
 	if (bIsSpeaking)
 	{
@@ -416,6 +419,12 @@ void UDialogueSubsystem::SelectTopic(FName TopicId)
 	}
 
 	PlayResponse(TopicId, Info);
+}
+
+void UDialogueSubsystem::HideTopics()
+{
+	CurrentTopics.Reset();
+	OnTopicsChanged.Broadcast(CurrentTopics);
 }
 
 void UDialogueSubsystem::AdvanceLine()
@@ -499,14 +508,24 @@ void UDialogueSubsystem::FinishResponse()
 		return;
 	}
 
-	// NPC가 인사하는 동안 고른 토픽에 지금 대답함.
+	// NPC가 인사하는 동안 고른 토픽에 지금 대답함. 선택지는 이미 숨겨져 있으므로
+	// SelectTopic(현재 목록 확인)을 거치지 않고 바로 재생함.
 	if (!PendingTopicId.IsNone())
 	{
 		const FName Pending = PendingTopicId;
 		PendingTopicId = NAME_None;
-		SelectTopic(Pending);
-		if (bIsSpeaking)
+
+		FDialogueInfoDef PendingInfo;
+		if (PickInfo(Pending, PendingInfo))
 		{
+			if (PendingInfo.bGoodbye)
+			{
+				SayGoodbye(PendingInfo);
+			}
+			else
+			{
+				PlayResponse(Pending, PendingInfo);
+			}
 			return;
 		}
 	}

@@ -15,6 +15,7 @@
 #include "Player/EmberCameraComponent.h"
 #include "Player/EmberCharacter.h"
 #include "Player/EmberPlayerController.h"
+#include "Inventory/InventorySubsystem.h"
 #include "Quest/QuestSubsystem.h"
 #include "Save/EmberSaveGame.h"
 #include "Save/SaveSubsystem.h"
@@ -192,6 +193,10 @@ void AEmberGameMode::StartNewGame()
 		if (UWorldStateSubsystem* WorldState = GameInstance->GetSubsystem<UWorldStateSubsystem>())
 		{
 			WorldState->ResetAll();
+		}
+		if (UInventorySubsystem* Inventory = GameInstance->GetSubsystem<UInventorySubsystem>())
+		{
+			Inventory->ResetAll();
 		}
 	}
 

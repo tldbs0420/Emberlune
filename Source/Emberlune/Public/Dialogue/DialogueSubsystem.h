@@ -87,7 +87,8 @@ public:
 	bool StartDialogue(ANPCCharacter* NPC, AActor* Interactor = nullptr);
 
 	/** 현재 목록에 있는 토픽의 응답을 재생함. 인사 중에 고르면 인사가 끝난 직후 대답하고,
-	 *  다른 응답 중에 고르면 무시함. 작별 응답(bGoodbye)은 언제 골라도 바로 대화를 끝냄. */
+	 *  다른 응답 중에 고르면 무시함. 작별 응답(bGoodbye)은 언제 골라도 바로 대화를 끝냄.
+	 *  고른 뒤에는 그 대답이 다 끝날 때까지 빈 토픽 목록을 알려 선택지를 숨김. */
 	UFUNCTION(BlueprintCallable, Category = "Emberlune|Dialogue")
 	void SelectTopic(FName TopicId);
 
@@ -146,6 +147,10 @@ private:
 	TArray<FDialogueTopicView> BuildTopicViews(FName NPCId, const TArray<FName>& Choices) const;
 
 	void RefreshTopics();
+
+	/** 빈 토픽 목록을 알려 선택지를 숨김. 고른 토픽의 대답이 끝나면 RefreshTopics로 다시 보임. */
+	void HideTopics();
+
 	void FinishResponse();
 
 	/** 작별 응답: 대화를 즉시 끝내고 대사는 대화 밖 대사(자막 + 음성)로 따로 말함. */
@@ -219,8 +224,9 @@ private:
 	/** 플레이어가 이보다 멀어지면 대화가 끝남. */
 	float MaxDialogueDistance = 500.f;
 
-	float MinLineSeconds = 1.5f;
-	float SecondsPerCharacter = 0.06f;
+	/** 음성이 없는 대사의 표시 시간 = Max(MinLineSeconds, 글자 수 x SecondsPerCharacter). 한글을 편히 읽을 정도. */
+	float MinLineSeconds = 2.5f;
+	float SecondsPerCharacter = 0.12f;
 
 	/** 음성이 있는 대사는 음성 길이 + 이만큼 뒤에 다음 대사로 넘어감. */
 	float VoicePadding = 0.35f;

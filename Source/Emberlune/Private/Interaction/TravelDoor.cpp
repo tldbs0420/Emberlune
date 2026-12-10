@@ -30,7 +30,7 @@ ATravelDoor::ATravelDoor()
 	}
 #endif
 
-	InteractionPrompt = LOCTEXT("EnterPrompt", "Enter");
+	InteractionPrompt = LOCTEXT("EnterPrompt", "들어가기");
 }
 
 FTransform ATravelDoor::GetArrivalTransform() const

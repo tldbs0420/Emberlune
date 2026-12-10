@@ -52,6 +52,9 @@ protected:
 	/** 현재 상태를 월드 상태에 기록함. */
 	void CommitState();
 
+	/** 발행할 이벤트의 Count. 기본 1. */
+	virtual int32 GetEventCount() const { return 1; }
+
 	UPROPERTY(VisibleAnywhere, Category = "Emberlune|Components")
 	TObjectPtr<USceneComponent> SceneRoot;
 

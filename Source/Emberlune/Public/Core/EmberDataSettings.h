@@ -65,6 +65,10 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Emberlune|Data")
 	TSoftObjectPtr<UDataTable> SoundTable;
 
+	/** 행 타입: FItemRow (아이템) */
+	UPROPERTY(Config, EditAnywhere, Category = "Emberlune|Data")
+	TSoftObjectPtr<UDataTable> ItemTable;
+
 	/** 바닥의 Physical Material별 발소리 (DT_Sound의 SoundId). 없는 재질은 지형 = 풀, 메시 = 돌. */
 	UPROPERTY(Config, EditAnywhere, Category = "Emberlune|Sound")
 	TMap<TSoftObjectPtr<UPhysicalMaterial>, FName> FootstepSounds;

@@ -17,6 +17,7 @@
 class UAnimInstance;
 class USkeletalMesh;
 class USoundBase;
+class UTexture2D;
 
 /** NPC가 누구이고 어떻게 생겼는지. 행 이름 = NPCId. 배치한 NPC는 NPCId만 지정하고 나머지는 여기서 가져오므로
  *  모든 NPC가 블루프린트 하나(BP_NPC)를 공유할 수 있음. */
@@ -154,7 +155,9 @@ enum class EQuestObjectiveType : uint8
 {
 	VisitLocation,
 	Interact,
-	TalkToNPC
+	TalkToNPC,
+	/** 아이템 모으기. TargetId = ItemId. 수락한 뒤에 얻은 개수만 셈. */
+	CollectItem
 };
 
 /** 퀘스트. 행 이름 = QuestId. 목표는 QuestObjective 표에 있음. */
@@ -174,6 +177,13 @@ struct FQuestRow : public FTableRowBase
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Emberlune|Quest")
 	FName ReportNPC;
+
+	/** 완료 보상 아이템 (DT_Item의 ItemId). 없으면 비움. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Emberlune|Quest")
+	FName RewardItem;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Emberlune|Quest")
+	int32 RewardCount = 1;
 };
 
 /** 퀘스트 목표 하나. 행 이름: 겹치지 않는 아무 이름 (예: Q_Cave_1). */
@@ -192,7 +202,7 @@ struct FQuestObjectiveRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Emberlune|Quest")
 	EQuestObjectiveType ObjectiveType = EQuestObjectiveType::VisitLocation;
 
-	/** 타입에 따라 LocationId / 상호작용 TargetId / NPCId. */
+	/** 타입에 따라 LocationId / 상호작용 TargetId / NPCId / ItemId. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Emberlune|Quest")
 	FName TargetId;
 
@@ -287,6 +297,23 @@ struct FSoundRow : public FTableRowBase
 	/** 재생할 때마다 음높이를 이만큼(+-) 무작위로 바꿈. 0.05 = 5%. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Emberlune|Sound")
 	float PitchVariance = 0.f;
+};
+
+/** 아이템 정의. 행 이름 = ItemId. 가진 개수는 UInventorySubsystem에 있음. */
+USTRUCT(BlueprintType)
+struct FItemRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Emberlune|Item")
+	FText DisplayName;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Emberlune|Item")
+	FText Description;
+
+	/** 인벤토리 아이콘. 없으면 이름만 표시. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Emberlune|Item")
+	TSoftObjectPtr<UTexture2D> Icon;
 };
 
 namespace EmberData

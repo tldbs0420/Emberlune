@@ -85,6 +85,16 @@ public:
 	virtual bool HandleEvent(const FGameEvent& Event) override;
 };
 
+/** 아이템 모으기. 얻은 개수만큼 진행함 (예: 약초 3개). */
+UCLASS()
+class UCollectItemObjective : public UQuestObjective
+{
+	GENERATED_BODY()
+
+public:
+	virtual bool HandleEvent(const FGameEvent& Event) override;
+};
+
 UCLASS()
 class UQuestInstance : public UObject
 {

@@ -21,15 +21,20 @@ struct FGameEvent
 	UPROPERTY(BlueprintReadWrite, Category = "Emberlune|Event")
 	FName TargetId;
 
+	/** 개수 (예: 얻은 아이템 수). 대부분의 이벤트는 1. */
+	UPROPERTY(BlueprintReadWrite, Category = "Emberlune|Event")
+	int32 Count = 1;
+
 	/** 블루프린트에 노출하지 않음: 약한 포인터는 블루프린트 타입이 아님. */
 	UPROPERTY()
 	TWeakObjectPtr<AActor> Instigator;
 
 	FGameEvent() = default;
 
-	FGameEvent(const FGameplayTag& InTag, FName InTargetId, AActor* InInstigator)
+	FGameEvent(const FGameplayTag& InTag, FName InTargetId, AActor* InInstigator, int32 InCount = 1)
 		: EventTag(InTag)
 		, TargetId(InTargetId)
+		, Count(InCount)
 		, Instigator(InInstigator)
 	{
 	}

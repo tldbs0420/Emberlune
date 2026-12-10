@@ -18,4 +18,10 @@ namespace EmberTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Quest_Accept);
 	/** 대화 응답이 퀘스트를 보고함. TargetId = QuestId. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Quest_Report);
+	/** 아이템을 주라는 요청 (줍기, 퀘스트 보상, 대화). TargetId = ItemId, Count = 개수. 인벤토리가 처리함. */
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Item_Grant);
+	/** 인벤토리에 아이템이 실제로 들어옴. TargetId = ItemId, Count = 개수. */
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Item_Acquired);
+	/** 아이템을 가져가라는 요청 (예: 모으기 퀘스트 보고). TargetId = ItemId, Count = 개수. */
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Item_Remove);
 }

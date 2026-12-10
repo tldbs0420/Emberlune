@@ -44,4 +44,8 @@ public:
 
 	UPROPERTY(SaveGame)
 	TSet<FName> SaidInfoIds;
+
+	/** 가진 아이템 (ItemId -> 개수). 이 값이 없는 예전 저장은 빈 인벤토리. */
+	UPROPERTY(SaveGame)
+	TMap<FName, int32> Items;
 };
