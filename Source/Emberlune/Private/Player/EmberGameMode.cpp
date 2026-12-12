@@ -3,8 +3,14 @@
 #include "Engine/GameInstance.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "ContentStreaming.h"
 #include "HAL/PlatformTime.h"
+#include "Misc/App.h"
 #include "TimerManager.h"
+#if WITH_EDITOR
+#include "AssetCompilingManager.h"
+#include "ShaderCompiler.h"
+#endif
 #include "WorldPartition/WorldPartitionSubsystem.h"
 #include "Core/EmberDataSettings.h"
 #include "World/EmberLoadingSubsystem.h"
@@ -85,6 +91,8 @@ void AEmberGameMode::WaitForStreamingThenReady()
 {
 	SetPlayerFrozen(true);
 	StreamingWaitStart = FPlatformTime::Seconds();
+	SettleStart = 0.0;
+	StableChecks = 0;
 	// 첫 확인은 조금 늦춤: 막 옮겨진 플레이어 위치가 스트리밍 소스에 반영되기 전에는 '완료'로 보일 수 있음.
 	GetWorldTimerManager().SetTimer(StreamingTimer, this, &AEmberGameMode::PollStreaming, 0.1f, true, 0.25f);
 }
@@ -130,14 +138,58 @@ void AEmberGameMode::PollStreaming()
 		return;
 	}
 
-	if (bTimedOut && !bStreamed)
+	const double Now = FPlatformTime::Seconds();
+	if (SettleStart == 0.0)
 	{
-		UE_LOG(LogEmberlune, Warning, TEXT("[Game] Streaming did not finish in %.0f s; continuing anyway."), MaxStreamingWaitSeconds);
+		if (bTimedOut && !bStreamed)
+		{
+			UE_LOG(LogEmberlune, Warning, TEXT("[Game] Streaming did not finish in %.0f s; continuing anyway."), MaxStreamingWaitSeconds);
+		}
+
+		// 셀과 바닥은 준비됨. 이제 화면이 다 그려질 때까지 로딩 화면을 유지함.
+		SettleStart = Now;
+		StableChecks = 0;
 	}
+
+	const bool bSettled = IsRenderingSettled();
+	if (!bSettled && Now - SettleStart < MaxSettleSeconds)
+	{
+		return;
+	}
+
+	if (!bSettled)
+	{
+		UE_LOG(LogEmberlune, Warning, TEXT("[Game] Rendering did not settle in %.0f s (textures wanting: %d); continuing anyway."),
+			MaxSettleSeconds, IStreamingManager::Get().GetNumWantingResources());
+	}
+	UE_LOG(LogEmberlune, Log, TEXT("[Game] World ready: streaming %.1f s, rendering %.1f s."),
+		SettleStart - StreamingWaitStart, Now - SettleStart);
 
 	GetWorldTimerManager().ClearTimer(StreamingTimer);
 	SetPlayerFrozen(false);
 	OnWorldReady();
+}
+
+bool AEmberGameMode::IsRenderingSettled()
+{
+	// 확인은 0.1초마다: 이만큼 연속으로 안정적이어야 함 (약 0.5초).
+	constexpr int32 RequiredStableChecks = 5;
+	// 이보다 긴 프레임은 아직 무언가 로드/빌드 중이라는 뜻 (15 FPS 미만).
+	constexpr double MaxStableFrameSeconds = 1.0 / 15.0;
+
+	bool bBusy = FApp::GetDeltaTime() > MaxStableFrameSeconds;
+
+	// 화면에 보이는 텍스처가 아직 저해상도.
+	bBusy |= IStreamingManager::Get().GetNumWantingResources() > 0;
+
+#if WITH_EDITOR
+	// PIE에서는 처음 보이는 머티리얼의 셰이더와 메시(물 등)를 이때 컴파일함.
+	bBusy |= GShaderCompilingManager && GShaderCompilingManager->GetNumRemainingJobs() > 0;
+	bBusy |= FAssetCompilingManager::Get().GetNumRemainingAssets() > 0;
+#endif
+
+	StableChecks = bBusy ? 0 : StableChecks + 1;
+	return StableChecks >= RequiredStableChecks;
 }
 
 void AEmberGameMode::SetPlayerFrozen(bool bFrozen)

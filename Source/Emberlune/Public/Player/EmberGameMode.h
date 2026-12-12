@@ -56,11 +56,21 @@ private:
 	void PollStreaming();
 	void SetPlayerFrozen(bool bFrozen);
 
+	/**
+	 * 셀이 로드된 뒤에도 화면이 다 그려지려면 시간이 더 걸림: 텍스처 스트리밍, (에디터) 셰이더·메시 컴파일,
+	 * 첫 프레임들의 큰 끊김. 모두 끝나고 프레임이 몇 번 연속 안정적이면 true.
+	 */
+	bool IsRenderingSettled();
+
 	void OnWorldReady();
 
 	/** 안전장치: 스트리밍 완료가 보고되지 않아도 이 초가 지나면 조작을 넘김. */
 	UPROPERTY(EditAnywhere, Category = "Emberlune|Game")
 	float MaxStreamingWaitSeconds = 20.f;
+
+	/** 안전장치: 스트리밍이 끝난 뒤 화면 안정(텍스처, 컴파일, 프레임)을 기다리는 최대 초. */
+	UPROPERTY(EditAnywhere, Category = "Emberlune|Game")
+	float MaxSettleSeconds = 10.f;
 
 	/** 새 게임에서 PlayerStart 대신 StartLocation으로 플레이어를 옮김. */
 	UPROPERTY(EditAnywhere, Category = "Emberlune|Game")
@@ -80,4 +90,10 @@ private:
 
 	FTimerHandle StreamingTimer;
 	double StreamingWaitStart = 0.0;
+
+	/** 화면 안정 대기를 시작한 시각. 0 = 아직 셀 스트리밍 대기 중. */
+	double SettleStart = 0.0;
+
+	/** 연속으로 끊김 없이 지나간 확인 횟수. */
+	int32 StableChecks = 0;
 };
